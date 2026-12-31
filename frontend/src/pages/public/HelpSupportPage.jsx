@@ -38,7 +38,7 @@ export default function HelpSupportPage() {
   const content = (
     <PageTransition className="max-w-4xl mx-auto space-y-6 py-4">
       <div className="glass-panel rounded-3xl p-8 text-center">
-        <div className="w-14 h-14 rounded-2xl bg-[#287C78] text-[#287C78] flex items-center justify-center mx-auto mb-3">
+        <div className="w-14 h-14 rounded-2xl bg-[#287C78]/15 text-[#287C78] flex items-center justify-center mx-auto mb-3">
           <HelpCircle className="w-7 h-7" />
         </div>
         <h1 className="font-display font-bold text-3xl text-slate-900 dark:text-white">Help & Support Center</h1>

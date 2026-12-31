@@ -87,7 +87,7 @@ export default function ProfilePage() {
             <div className="text-center sm:text-left">
               <h2 className="font-display font-bold text-2xl text-slate-900 dark:text-white">{user?.name}</h2>
               <p className="text-sm text-[#287C78] font-medium">{user?.email}</p>
-              <span className="inline-block mt-2 px-3 py-0.5 rounded-full text-xs font-bold uppercase bg-[#287C78] text-[#287C78] border border-[#287C78]/25">
+              <span className="inline-block mt-2 px-3 py-0.5 rounded-full text-xs font-bold uppercase bg-[#287C78]/15 text-[#287C78] border border-[#287C78]/25">
                 {user?.role}
               </span>
             </div>

@@ -332,7 +332,7 @@ export default function AdminDashboardPage() {
                                   setReplyTarget(c);
                                   setReplyText(c.adminReply || '');
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#287C78] text-[#287C78] border border-[#287C78]/25 hover:bg-[#287C78] hover:text-white font-semibold transition"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#287C78]/15 text-[#287C78] border border-[#287C78]/25 hover:bg-[#287C78] hover:text-white font-semibold transition"
                               >
                                 <MessageSquare className="w-3.5 h-3.5" /> Reply
                               </button>

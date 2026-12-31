@@ -125,7 +125,7 @@ export default function MobileOtpSection({
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-[#287C78] text-[#287C78] flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-[#287C78]/15 text-[#287C78] flex items-center justify-center">
             <Smartphone className="w-4.5 h-4.5" />
           </div>
           <div>

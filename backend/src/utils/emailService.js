@@ -7,6 +7,13 @@ function withTimeout(promise, ms = 12000) {
   ]);
 }
 
+export function isBrevoConfigured() {
+  return Boolean(
+    process.env.BREVO_API_KEY?.trim() &&
+      (process.env.BREVO_SENDER_EMAIL?.trim() || process.env.SMTP_USER?.trim())
+  );
+}
+
 export function isGmailSmtpConfigured() {
   return Boolean(
     process.env.SMTP_HOST?.trim() &&
@@ -15,21 +22,65 @@ export function isGmailSmtpConfigured() {
   );
 }
 
+export function isEmailConfigured() {
+  return isBrevoConfigured() || isGmailSmtpConfigured();
+}
+
+async function sendViaBrevo({ to, name, subject, text, html }) {
+  const apiKey = process.env.BREVO_API_KEY.trim();
+  const senderEmail = (process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER).trim();
+  const senderName = (process.env.BREVO_SENDER_NAME || 'SamasyaSetu Civic Desk').trim();
+
+  try {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': apiKey,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email: to, name: name || 'Citizen' }],
+        subject,
+        htmlContent: html,
+        textContent: text,
+      }),
+      signal: AbortSignal.timeout(12000),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      let friendly = data?.message || 'Failed to send verification email via Brevo API.';
+      if (res.status === 401) {
+        friendly = 'Brevo API rejected the credentials. Check BREVO_API_KEY in your environment settings.';
+      }
+      const mailErr = new Error(friendly);
+      mailErr.status = 502;
+      throw mailErr;
+    }
+
+    return { messageId: data?.messageId || null };
+  } catch (err) {
+    if (err?.status === 502) throw err;
+    const mailErr = new Error(
+      err?.name === 'TimeoutError'
+        ? 'Brevo email API request timed out.'
+        : 'Unable to reach Brevo email API. Please try again.'
+    );
+    mailErr.status = 502;
+    throw mailErr;
+  }
+}
+
 export async function sendOtpEmail({ to, name, otp, purpose = 'login' }) {
-  if (!isGmailSmtpConfigured()) {
+  if (!isEmailConfigured()) {
     const err = new Error(
-      'Gmail SMTP is not configured. Please set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, and SMTP_FROM in backend/.env.'
+      'Email service is not configured. Set BREVO_API_KEY and BREVO_SENDER_EMAIL (recommended for Render Free) or Gmail SMTP variables in your environment.'
     );
     err.status = 503;
     throw err;
   }
-
-  const host = process.env.SMTP_HOST.trim();
-  const port = Number(process.env.SMTP_PORT || 587);
-  const secure = process.env.SMTP_SECURE === 'true';
-  const user = process.env.SMTP_USER.trim();
-  const pass = process.env.SMTP_PASS.trim();
-  const from = process.env.SMTP_FROM?.trim() || process.env.EMAIL_FROM?.trim() || user;
 
   const subject =
     purpose === 'reset'
@@ -44,6 +95,8 @@ export async function sendOtpEmail({ to, name, otp, purpose = 'login' }) {
       : purpose === 'register'
       ? 'Verify Your Registration'
       : 'Login Verification';
+
+  const text = `Hello ${name || 'Citizen'}, your SamasyaSetu verification code is ${otp}. Valid for 5 minutes.`;
 
   const html = `
     <div style="font-family: Inter, Arial, sans-serif; max-width: 560px; margin: 0 auto; background: #071426; color: #f8fafc; border-radius: 16px; overflow: hidden; border: 1px solid #164e63;">
@@ -72,6 +125,18 @@ export async function sendOtpEmail({ to, name, otp, purpose = 'login' }) {
     </div>
   `;
 
+  // Prefer Brevo HTTPS API when configured (works on Render Free where SMTP ports are blocked)
+  if (isBrevoConfigured()) {
+    return sendViaBrevo({ to, name, subject, text, html });
+  }
+
+  const host = process.env.SMTP_HOST.trim();
+  const port = Number(process.env.SMTP_PORT || 587);
+  const secure = process.env.SMTP_SECURE === 'true';
+  const user = process.env.SMTP_USER.trim();
+  const pass = process.env.SMTP_PASS.trim();
+  const from = process.env.SMTP_FROM?.trim() || process.env.EMAIL_FROM?.trim() || user;
+
   const transporter = nodemailer.createTransport({
     host,
     port,
@@ -88,7 +153,7 @@ export async function sendOtpEmail({ to, name, otp, purpose = 'login' }) {
         from,
         to,
         subject,
-        text: `Hello ${name || 'Citizen'}, your SamasyaSetu verification code is ${otp}. Valid for 5 minutes.`,
+        text,
         html,
       }),
       12000

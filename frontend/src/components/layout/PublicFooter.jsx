@@ -5,7 +5,7 @@ export default function PublicFooter() {
   return (
     <footer className="border-t border-[#E2E7E5] dark:border-slate-800 bg-white dark:bg-[#13263A]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="md:col-span-1 space-y-3">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-[#17324D] dark:bg-[#287C78] flex items-center justify-center">
@@ -56,7 +56,7 @@ export default function PublicFooter() {
             <ul className="space-y-2.5 text-sm text-[#687780] dark:text-slate-400">
               <li className="flex items-center gap-2"><MapPin className="w-4 h-4 text-[#287C78] shrink-0" /> Municipal Civic Center, Central Ward</li>
               <li className="flex items-center gap-2"><Phone className="w-4 h-4 text-[#287C78] shrink-0" /> 1800-11-2026 (24x7 Helpline)</li>
-              <li className="flex items-center gap-2"><Mail className="w-4 h-4 text-[#287C78] shrink-0" /> support@samasyasetu.gov.in</li>
+              <li className="flex items-center gap-2"><Mail className="w-4 h-4 text-[#287C78] shrink-0" /> <span className="break-all">support@samasyasetu.gov.in</span></li>
             </ul>
           </div>
         </div>

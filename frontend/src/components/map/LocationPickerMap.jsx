@@ -88,7 +88,7 @@ export default function LocationPickerMap({ lat, lng, onLocationSelect }) {
           type="button"
           onClick={handleUseMyLocation}
           disabled={locating}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#287C78] text-[#287C78] border border-[#287C78]/25 hover:bg-[#287C78] transition"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#287C78]/15 text-[#287C78] border border-[#287C78]/25 hover:bg-[#287C78]/25 transition"
         >
           {locating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Navigation className="w-3.5 h-3.5" />}
           Use My Current Location

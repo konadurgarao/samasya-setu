@@ -41,7 +41,7 @@ export default function ChangePasswordPage() {
       <PageTransition className="max-w-lg mx-auto">
         <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-5">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-[#287C78] text-[#287C78] flex items-center justify-center">
+            <div className="w-11 h-11 rounded-2xl bg-[#287C78]/15 text-[#287C78] flex items-center justify-center">
               <KeyRound className="w-5 h-5" />
             </div>
             <div>

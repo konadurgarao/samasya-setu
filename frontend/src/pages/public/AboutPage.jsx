@@ -37,7 +37,7 @@ export default function AboutPage() {
                 transition={{ delay: idx * 0.1 }}
                 className="glass-card glass-card-hover rounded-3xl p-6 space-y-3"
               >
-                <div className="w-12 h-12 rounded-2xl bg-[#287C78] text-[#287C78] flex items-center justify-center">
+                <div className="w-12 h-12 rounded-2xl bg-[#287C78]/15 text-[#287C78] flex items-center justify-center">
                   <Icon className="w-6 h-6" />
                 </div>
                 <h3 className="font-display font-bold text-lg text-slate-900 dark:text-white">{item.title}</h3>

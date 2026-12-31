@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Crosshair,
@@ -279,13 +279,18 @@ export default function CitizenMapPage() {
 
       {/* Map Error Banner */}
       {mapError && (
-        <div className="absolute top-20 right-3 z-[400] bg-rose-600/90 text-white rounded-xl px-4 py-2 text-xs font-medium shadow-lg">
+        <div
+          className={`absolute top-20 z-[450] bg-rose-600/95 text-white rounded-xl px-4 py-2 text-xs font-medium shadow-lg max-w-sm ${
+            drawerOpen ? 'left-3 md:right-[21.5rem] md:left-auto' : 'right-3'
+          }`}
+        >
           {mapError}
         </div>
       )}
 
       {/* Leaflet Map */}
-      <MapContainer center={DEFAULT_CENTER} zoom={12} className="h-full w-full" scrollWheelZoom>
+      <MapContainer center={DEFAULT_CENTER} zoom={12} zoomControl={false} className="h-full w-full" scrollWheelZoom>
+        <ZoomControl position="bottomleft" />
         <TileLayer url={tile.url} attribution={tile.attribution} />
         <FlyToLocation coords={flyTarget} />
         <MapPinPlacer enabled={pinMode} onPick={handlePinSelect} />
@@ -378,7 +383,7 @@ export default function CitizenMapPage() {
       </MapContainer>
 
       {/* Status Color Legend */}
-      <div className="absolute bottom-4 left-4 z-[400] glass-panel rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center gap-3 text-[11px]">
+      <div className="absolute bottom-4 left-14 z-[400] glass-panel rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center gap-3 text-[11px] max-w-[calc(100%-4.5rem)] md:max-w-[calc(100%-25rem)]">
         {COMPLAINT_STATUSES.map((s) => (
           <span key={s} className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200">
             <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: STATUS_META[s].hex }} />

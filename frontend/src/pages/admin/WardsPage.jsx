@@ -95,7 +95,7 @@ export default function WardsPage() {
               <div key={w._id} className="glass-card glass-card-hover rounded-2xl p-5 space-y-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-10 h-10 rounded-xl bg-[#287C78] text-[#287C78] flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-xl bg-[#287C78]/15 text-[#287C78] flex items-center justify-center">
                       <Compass className="w-5 h-5" />
                     </div>
                     <div>

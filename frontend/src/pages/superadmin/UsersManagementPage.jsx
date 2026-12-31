@@ -138,7 +138,7 @@ export default function UsersManagementPage({ mode = 'users' }) {
                         <p className="text-[11px] text-slate-400">{u.email}</p>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-[#287C78] text-[#287C78] border border-[#287C78]/25">
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-[#287C78]/15 text-[#287C78] border border-[#287C78]/25">
                           {u.role}
                         </span>
                       </td>

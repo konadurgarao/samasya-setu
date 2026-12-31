@@ -78,7 +78,7 @@ export default function PublicNavbar({ transparent = false }) {
           </div>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-1">
+        <nav className="hidden lg:flex items-center gap-1">
           {navLinks.map((item) => {
             const active = location.pathname === item.to;
             const Icon = item.icon;
@@ -167,7 +167,7 @@ export default function PublicNavbar({ transparent = false }) {
 
           <button
             onClick={() => setMobileOpen((p) => !p)}
-            className={`md:hidden p-2 rounded-lg border ${
+            className={`lg:hidden p-2 rounded-lg border ${
               transparent
                 ? 'border-white/25 text-white'
                 : 'border-[#E2E7E5] dark:border-slate-700 text-[#17324D] dark:text-slate-200'
@@ -185,7 +185,7 @@ export default function PublicNavbar({ transparent = false }) {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden border-t border-[#E2E7E5] dark:border-slate-700 bg-white dark:bg-[#13263A] px-4 py-4 space-y-2 text-[#263238] dark:text-slate-100"
+            className="lg:hidden border-t border-[#E2E7E5] dark:border-slate-700 bg-white dark:bg-[#13263A] px-4 py-4 space-y-2 text-[#263238] dark:text-slate-100"
           >
             {navLinks.map((item) => {
               const Icon = item.icon;

@@ -47,7 +47,7 @@ export default function SettingsPage() {
                 type="button"
                 onClick={() => setTheme('dark')}
                 className={`p-4 rounded-2xl border flex items-center gap-3 transition ${
-                  theme === 'dark' ? 'border-[#287C78] bg-[#287C78] text-[#287C78]' : 'border-slate-300 dark:border-slate-700'
+                  theme === 'dark' ? 'border-[#287C78] bg-[#287C78]/15 text-[#287C78]' : 'border-slate-300 dark:border-slate-700'
                 }`}
               >
                 <Moon className="w-5 h-5" />
@@ -57,7 +57,7 @@ export default function SettingsPage() {
                 type="button"
                 onClick={() => setTheme('light')}
                 className={`p-4 rounded-2xl border flex items-center gap-3 transition ${
-                  theme === 'light' ? 'border-[#287C78] bg-[#287C78] text-[#287C78]' : 'border-slate-300 dark:border-slate-700'
+                  theme === 'light' ? 'border-[#287C78] bg-[#287C78]/15 text-[#287C78]' : 'border-slate-300 dark:border-slate-700'
                 }`}
               >
                 <Sun className="w-5 h-5" />

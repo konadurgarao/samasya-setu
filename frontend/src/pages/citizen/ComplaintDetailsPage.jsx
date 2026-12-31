@@ -101,7 +101,7 @@ export default function ComplaintDetailsPage() {
           <div className="glass-panel rounded-3xl p-6 sm:p-8 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="font-mono text-sm font-extrabold px-3 py-1 rounded-xl bg-[#287C78] text-[#287C78] border border-[#287C78]/25">
+                <span className="font-mono text-sm font-extrabold px-3 py-1 rounded-xl bg-[#287C78]/15 text-[#287C78] border border-[#287C78]/25">
                   {complaint.complaintId}
                 </span>
                 <StatusBadge status={complaint.status} />
@@ -110,7 +110,7 @@ export default function ComplaintDetailsPage() {
 
               <button
                 onClick={handleUpvote}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#287C78]/25 bg-[#287C78] text-[#287C78] text-xs font-semibold hover:bg-[#287C78] transition"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#287C78]/25 bg-[#287C78]/15 text-[#287C78] text-xs font-semibold hover:bg-[#287C78]/25 transition"
               >
                 <ThumbsUp className="w-4 h-4" />
                 Support Issue ({upvotes})

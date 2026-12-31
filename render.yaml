@@ -22,7 +22,14 @@ services:
       # Optional: leave unset for single-service deploy (same-origin works automatically)
       - key: CLIENT_URL
         sync: false
-      # Optional: Gmail SMTP for Email OTP verification (use a 16-char Google App Password)
+      # Optional: Brevo HTTPS Email API (recommended for Render Free — works on port 443)
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
+      - key: BREVO_SENDER_NAME
+        value: SamasyaSetu Civic Desk
+      # Optional: Gmail SMTP for Email OTP verification (requires Render Paid plan; blocked on Free)
       - key: SMTP_HOST
         value: smtp.gmail.com
       - key: SMTP_PORT
