@@ -25,14 +25,66 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 
+// Required on Render (and other reverse proxies) so express-rate-limit reads client IPs accurately
+app.set('trust proxy', 1);
+
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        baseUri: ["'self'"],
+        scriptSrc: [
+          "'self'",
+          "'unsafe-inline'",
+          'https://www.google.com',
+          'https://www.gstatic.com',
+          'https://apis.google.com',
+        ],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+        connectSrc: [
+          "'self'",
+          'https://*.googleapis.com',
+          'https://*.firebaseio.com',
+          'https://*.firebaseapp.com',
+          'https://www.google.com',
+          'https://www.gstatic.com',
+          'https://nominatim.openstreetmap.org',
+          'https://*.tile.openstreetmap.org',
+          'https://*.basemaps.cartocdn.com',
+        ],
+        frameSrc: [
+          "'self'",
+          'https://www.google.com',
+          'https://recaptcha.google.com',
+          'https://*.firebaseapp.com',
+        ],
+        workerSrc: ["'self'", 'blob:'],
+        objectSrc: ["'none'"],
+      },
+    },
   })
 );
+
+const allowedOrigins = [
+  ...(process.env.CLIENT_URL
+    ? process.env.CLIENT_URL.split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean)
+    : ['http://localhost:5173', 'http://localhost:3000']),
+  ...(process.env.RENDER_EXTERNAL_URL ? [process.env.RENDER_EXTERNAL_URL.replace(/\/+$/, '')] : []),
+];
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',') : ['http://localhost:5173', 'http://localhost:3000'],
+    origin: (origin, callback) => {
+      // Allow same-origin / non-browser requests (no Origin header)
+      if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true,
   })
 );
@@ -89,10 +141,13 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 5000;
 
 async function startServer() {
+  if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET environment variable is required in production.');
+  }
   await connectDB();
   await ensureSeedData();
-  app.listen(PORT, () => {
-    console.log(`Samasya Setu Server running on http://localhost:${PORT}`);
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Samasya Setu Server running on port ${PORT} (${process.env.NODE_ENV || 'development'})`);
   });
 }
 
