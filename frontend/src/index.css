@@ -1,0 +1,117 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Inter', system-ui, sans-serif;
+    background-color: #F7F7F2;
+    color: #263238;
+  }
+
+  html.dark {
+    background-color: #0D1B2A;
+    color: #F1F5F9;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    @apply bg-white dark:bg-[#13263A] border border-[#E2E7E5] dark:border-slate-700/70 shadow-card;
+  }
+
+  .glass-card {
+    @apply bg-white dark:bg-[#13263A] border border-[#E2E7E5] dark:border-slate-700/70 shadow-card transition-all duration-200;
+  }
+
+  .glass-card-hover {
+    @apply hover:-translate-y-0.5 hover:shadow-elevated hover:border-[#287C78]/45;
+  }
+
+  .smart-gradient-text {
+    @apply text-[#287C78] dark:text-[#4EA8A3];
+  }
+
+  .smart-btn-primary {
+    @apply relative inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-semibold text-white
+    bg-[#17324D] hover:bg-[#1E4062] dark:bg-[#287C78] dark:hover:bg-[#216864]
+    shadow-sm hover:shadow active:scale-[0.99] transition-all duration-150 disabled:opacity-60 disabled:pointer-events-none;
+  }
+
+  .civic-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-semibold
+    bg-[#287C78] hover:bg-[#216864] text-white shadow-sm transition-all duration-150 disabled:opacity-60 disabled:pointer-events-none;
+  }
+
+  .civic-btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-semibold
+    bg-white dark:bg-[#13263A] text-[#17324D] dark:text-slate-100 border border-[#E2E7E5] dark:border-slate-700
+    hover:border-[#17324D]/40 hover:bg-[#F7F7F2] dark:hover:bg-slate-800 transition-all duration-150;
+  }
+
+  .smart-input {
+    @apply w-full rounded-xl px-4 py-2.5 text-sm bg-white dark:bg-[#0D1B2A] border border-[#E2E7E5] dark:border-slate-700
+    text-[#263238] dark:text-slate-100 placeholder:text-[#687780] dark:placeholder:text-slate-400
+    focus:outline-none focus:ring-2 focus:ring-[#287C78]/25 focus:border-[#287C78] transition-all duration-150;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(23, 50, 77, 0.22);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(40, 124, 120, 0.45);
+}
+
+/* Subtle Civic Grid Background */
+.cyber-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(23, 50, 77, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23, 50, 77, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Leaflet Overrides */
+.leaflet-container {
+  font-family: 'Inter', system-ui, sans-serif;
+  z-index: 1;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 14px !important;
+  padding: 0 !important;
+  overflow: hidden;
+  background: #FFFFFF !important;
+  color: #263238 !important;
+  border: 1px solid #E2E7E5;
+  box-shadow: 0 12px 28px rgba(23, 50, 77, 0.14) !important;
+}
+
+.leaflet-popup-tip {
+  background: #FFFFFF !important;
+}
+
+.leaflet-popup-content {
+  margin: 0 !important;
+  min-width: 240px;
+}
+
+.leaflet-popup-close-button {
+  color: #687780 !important;
+  padding: 8px !important;
+}

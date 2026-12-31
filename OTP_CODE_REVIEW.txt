@@ -1,0 +1,2837 @@
+﻿SAMASYA SETU - OTP CODE REVIEW
+Project: C:\Users\bodde\OneDrive\Desktop\final year project
+Generated: 12/08/2026 13:36:14
+======================================================================
+
+======================================================================
+FILE: client/src/pages/auth/RegisterPage.jsx
+======================================================================
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  Building2,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  MapPin,
+  Moon,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  User,
+} from 'lucide-react';
+import api from '../../utils/api';
+import { useTheme } from '../../context/ThemeContext';
+import { useToast } from '../../context/ToastContext';
+import SmartCityBackground from '../../components/ui/SmartCityBackground';
+import EmailOtpSection from '../../components/auth/EmailOtpSection';
+
+export default function RegisterPage() {
+  const navigate = useNavigate();
+  const { isDark, toggleTheme } = useTheme();
+  const toast = useToast();
+
+  const [wards, setWards] = useState([]);
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    mobileDigits: '',
+    ward: '',
+    address: '',
+    password: '',
+    confirmPassword: '',
+  });
+  const [showPass, setShowPass] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+
+  const [phase, setPhase] = useState('form'); // form | verify | success
+  const [errorMsg, setErrorMsg] = useState('');
+  const [otpError, setOtpError] = useState('');
+  const [sendingCode, setSendingCode] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
+
+  useEffect(() => {
+    api
+      .get('/wards')
+      .then((res) => setWards(res.data?.wards || []))
+      .catch(() => {});
+  }, []);
+
+  const updateField = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    if (errorMsg) setErrorMsg('');
+  };
+
+  const handleSendCode = async (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+
+    const cleanDigits = form.mobileDigits.replace(/\D/g, '');
+    if (form.name.trim().length < 2) {
+      setErrorMsg('Please enter your full name.');
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) {
+      setErrorMsg('Please enter a valid email address.');
+      return;
+    }
+    if (cleanDigits && !/^[6-9]\d{9}$/.test(cleanDigits)) {
+      setErrorMsg('Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+    if (form.password.length < 6) {
+      setErrorMsg('Password must be at least 6 characters.');
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      setErrorMsg('Passwords do not match.');
+      return;
+    }
+
+    setSendingCode(true);
+    try {
+      const { data } = await api.post('/auth/register', {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        mobileNumber: cleanDigits ? `+91${cleanDigits}` : '',
+        password: form.password,
+        confirmPassword: form.confirmPassword,
+        address: form.address.trim(),
+        ward: form.ward || '',
+      });
+
+      setPhase('verify');
+      toast.success(data.message || 'Verification code sent to your email.');
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Unable to send email verification code.';
+      setErrorMsg(msg);
+      toast.error(msg);
+    } finally {
+      setSendingCode(false);
+    }
+  };
+
+  const handleVerifyOtp = async (otp) => {
+    setOtpError('');
+    setVerifying(true);
+    try {
+      await api.post('/auth/register/verify', {
+        email: form.email.trim(),
+        otp,
+      });
+      setPhase('success');
+      toast.success('Registration Successful! Please sign in.');
+      setTimeout(() => navigate('/login'), 1500);
+    } catch (err) {
+      setOtpError(err.response?.data?.message || 'Verification failed.');
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setResending(true);
+    setOtpError('');
+    try {
+      const { data } = await api.post('/auth/resend-otp', {
+        email: form.email.trim(),
+        purpose: 'register',
+      });
+      toast.success(data.message || `New verification code sent to ${form.email.trim()}`);
+      return true;
+    } catch (err) {
+      setOtpError(err.response?.data?.message || 'Could not resend code.');
+      return false;
+    } finally {
+      setResending(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen relative flex flex-col items-center justify-center p-4 sm:p-6">
+      <SmartCityBackground />
+
+      <div className="max-w-5xl w-full flex items-center justify-between mb-4 px-1">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#17324D] dark:text-slate-300 hover:text-[#287C78] transition"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Welcome
+        </Link>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="p-2 rounded-lg bg-white dark:bg-[#13263A] border border-[#E2E7E5] dark:border-slate-700 text-[#263238] dark:text-slate-200 hover:border-[#287C78] transition"
+          aria-label="Toggle theme"
+        >
+          {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </button>
+      </div>
+
+      <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-2 bg-white dark:bg-[#13263A] border border-[#E2E7E5] dark:border-slate-700 rounded-2xl overflow-hidden shadow-elevated">
+        <motion.div
+          initial={{ opacity: 0, x: -16 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.3 }}
+          className="hidden lg:flex flex-col justify-between p-10 bg-[#17324D] text-white"
+        >
+          <div>
+            <Link to="/" className="inline-flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-xl bg-[#287C78] flex items-center justify-center">
+                <Building2 className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <span className="font-display font-bold text-lg tracking-tight block leading-none">
+                  SAMASYASETU
+                </span>
+                <span className="text-[10px] tracking-wider uppercase text-slate-300">Civic Issue Portal</span>
+              </div>
+            </Link>
+            <h2 className="font-display font-bold text-3xl mt-10 leading-snug">
+              Register with Email Verification
+            </h2>
+            <p className="text-slate-300 text-sm mt-3 leading-relaxed">
+              Enter your details and click Send OTP to receive a 6-digit verification code directly in your Gmail inbox.
+            </p>
+          </div>
+
+          <div className="flex items-center justify-between text-xs text-slate-300 border-t border-white/15 pt-4">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#D9A441]" />
+              Gmail OTP Protected
+            </span>
+            <Link to="/admin/login" className="inline-flex items-center gap-1 text-[#D9A441] hover:underline">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Admin Portal
+            </Link>
+          </div>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, x: 16 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.3 }}
+          className="p-7 sm:p-10 flex flex-col justify-center"
+        >
+          <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F7F7F2] dark:bg-[#0D1B2A] border border-[#E2E7E5] dark:border-slate-700 mb-6">
+            <Link
+              to="/login"
+              className="py-2 text-center rounded-lg text-xs font-semibold text-[#687780] dark:text-slate-300 hover:text-[#17324D] transition"
+            >
+              Sign In
+            </Link>
+            <div className="py-2 text-center rounded-lg text-xs font-bold bg-[#17324D] dark:bg-[#287C78] text-white shadow-sm">
+              Sign Up
+            </div>
+          </div>
+
+          <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#17324D] dark:text-white">
+            Citizen Registration
+          </h1>
+          <p className="text-sm text-[#687780] dark:text-slate-400 mt-1">
+            Create your account with email verification.
+          </p>
+
+          {phase === 'success' ? (
+            <motion.div
+              initial={{ scale: 0.96, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="mt-8 p-6 rounded-2xl bg-[#34785B]/10 border border-[#34785B]/30 text-center space-y-3"
+            >
+              <CheckCircle2 className="w-12 h-12 text-[#34785B] mx-auto" />
+              <h2 className="font-display font-bold text-xl text-[#17324D] dark:text-white">
+                Registration Successful
+              </h2>
+              <p className="text-xs text-[#687780] dark:text-slate-300">
+                Your email is verified and your account is saved. Redirecting to Login...
+              </p>
+            </motion.div>
+          ) : (
+            <>
+              {errorMsg && (
+                <div className="mt-4 p-3 rounded-xl bg-[#B94B4B]/10 border border-[#B94B4B]/30 text-[#B94B4B] text-xs font-medium">
+                  {errorMsg}
+                </div>
+              )}
+
+              <form onSubmit={handleSendCode} className="mt-5 space-y-3.5">
+                <div>
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 block">
+                    Full Name
+                  </label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-[#287C78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      required
+                      disabled={phase === 'verify'}
+                      value={form.name}
+                      onChange={(e) => updateField('name', e.target.value)}
+                      placeholder="e.g. Aarav Sharma"
+                      className="smart-input pl-10"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 block">
+                    Email Address (Verification code will be sent here)
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-[#287C78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="email"
+                      required
+                      disabled={phase === 'verify'}
+                      value={form.email}
+                      onChange={(e) => updateField('email', e.target.value)}
+                      placeholder="you@example.com"
+                      className="smart-input pl-10"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 block">
+                    Contact Mobile Number (+91)
+                  </label>
+                  <div className="flex gap-2">
+                    <span className="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#13263A] border border-slate-300 dark:border-[#287C78]/ text-sm font-bold text-[#287C78] flex items-center">
+                      +91
+                    </span>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      disabled={phase === 'verify'}
+                      value={form.mobileDigits}
+                      onChange={(e) => updateField('mobileDigits', e.target.value.replace(/\D/g, '').slice(0, 10))}
+                      placeholder="10-digit mobile number"
+                      className="smart-input flex-1 font-mono tracking-wider"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 block">
+                      Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-[#287C78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type={showPass ? 'text' : 'password'}
+                        required
+                        disabled={phase === 'verify'}
+                        value={form.password}
+                        onChange={(e) => updateField('password', e.target.value)}
+                        placeholder="Min 6 chars"
+                        className="smart-input pl-10 pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPass((s) => !s)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#287C78]"
+                      >
+                        {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 block">
+                      Confirm Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-[#287C78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type={showConfirm ? 'text' : 'password'}
+                        required
+                        disabled={phase === 'verify'}
+                        value={form.confirmPassword}
+                        onChange={(e) => updateField('confirmPassword', e.target.value)}
+                        placeholder="Confirm"
+                        className="smart-input pl-10 pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirm((s) => !s)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#287C78]"
+                      >
+                        {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 block">
+                      Address
+                    </label>
+                    <div className="relative">
+                      <MapPin className="w-4 h-4 text-[#287C78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="text"
+                        disabled={phase === 'verify'}
+                        value={form.address}
+                        onChange={(e) => updateField('address', e.target.value)}
+                        placeholder="Street & Locality"
+                        className="smart-input pl-10"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 block">
+                      Ward (Optional)
+                    </label>
+                    <select
+                      disabled={phase === 'verify'}
+                      value={form.ward}
+                      onChange={(e) => updateField('ward', e.target.value)}
+                      className="smart-input"
+                    >
+                      <option value="">Select Ward</option>
+                      {wards.map((w) => (
+                        <option key={w._id} value={w._id}>
+                          {w.code} â€” {w.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {phase === 'form' && (
+                  <button type="submit" disabled={sendingCode} className="smart-btn-primary w-full py-3 text-sm mt-2">
+                    <Send className="w-4 h-4" />
+                    {sendingCode ? 'Sending Code...' : 'Send OTP'}
+                  </button>
+                )}
+              </form>
+
+              {phase === 'verify' && (
+                <EmailOtpSection
+                  heading="Email Verification"
+                  email={form.email.trim()}
+                  onVerify={handleVerifyOtp}
+                  onResend={handleResend}
+                  loading={verifying}
+                  resending={resending}
+                  errorMsg={otpError}
+                  submitLabel="Verify OTP"
+                  resendLabel="Resend OTP"
+                  onCancel={() => {
+                    setPhase('form');
+                    setOtpError('');
+                  }}
+                />
+              )}
+            </>
+          )}
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
+
+======================================================================
+FILE: client/src/pages/auth/LoginPage.jsx
+======================================================================
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  Moon,
+  ShieldCheck,
+  Sun,
+} from 'lucide-react';
+import api from '../../utils/api';
+import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
+import { useToast } from '../../context/ToastContext';
+import SmartCityBackground from '../../components/ui/SmartCityBackground';
+import EmailOtpSection from '../../components/auth/EmailOtpSection';
+
+export default function LoginPage() {
+  const navigate = useNavigate();
+  const { setSession } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
+  const toast = useToast();
+
+  const [email, setEmail] = useState(() => localStorage.getItem('samasya_remember_email') || '');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(() => Boolean(localStorage.getItem('samasya_remember_email')));
+
+  const [phase, setPhase] = useState('credentials'); // credentials | verify
+  const [loading, setLoading] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [otpError, setOtpError] = useState('');
+
+  const handleCredentialsSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setLoading(true);
+    try {
+      const { data } = await api.post('/auth/login', {
+        email: email.trim(),
+        password,
+      });
+
+      if (rememberMe) {
+        localStorage.setItem('samasya_remember_email', email.trim());
+      } else {
+        localStorage.removeItem('samasya_remember_email');
+      }
+
+      setPhase('verify');
+      toast.success(data.message || 'Verification code sent to your email.');
+    } catch (err) {
+      if (!err.response) {
+        setErrorMsg('Cannot connect to backend server (port 5000). Please start the server and try again.');
+      } else {
+        setErrorMsg(err.response?.data?.message || 'Unable to sign in.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOtpVerify = async (otp) => {
+    setOtpError('');
+    setVerifying(true);
+    try {
+      const { data } = await api.post('/auth/login/verify', {
+        email: email.trim(),
+        otp,
+      });
+      setSession(data.token, data.user);
+      toast.success(`Welcome back, ${data.user.name}!`);
+      navigate('/dashboard');
+    } catch (err) {
+      setOtpError(err.response?.data?.message || 'Verification failed.');
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setResending(true);
+    setOtpError('');
+    try {
+      const { data } = await api.post('/auth/resend-otp', {
+        email: email.trim(),
+        purpose: 'login',
+      });
+      toast.success(data.message || `Fresh code sent to ${email.trim()}`);
+      return true;
+    } catch (err) {
+      setOtpError(err.response?.data?.message || 'Failed to resend verification code.');
+      return false;
+    } finally {
+      setResending(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen relative flex flex-col items-center justify-center p-4 sm:p-6">
+      <SmartCityBackground />
+
+      <div className="max-w-5xl w-full flex items-center justify-between mb-4 px-1">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#17324D] dark:text-slate-300 hover:text-[#287C78] transition"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Welcome
+        </Link>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="p-2 rounded-lg bg-white dark:bg-[#13263A] border border-[#E2E7E5] dark:border-slate-700 text-[#263238] dark:text-slate-200 hover:border-[#287C78] transition"
+          aria-label="Toggle theme"
+        >
+          {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </button>
+      </div>
+
+      <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-2 bg-white dark:bg-[#13263A] border border-[#E2E7E5] dark:border-slate-700 rounded-2xl overflow-hidden shadow-elevated">
+        {/* Left Civic Brand Column */}
+        <div className="hidden lg:flex flex-col justify-between p-10 bg-[#17324D] text-white">
+          <div className="space-y-6">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-[#287C78] flex items-center justify-center">
+                <Building2 className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h2 className="font-display font-bold text-xl tracking-tight text-white">SAMASYASETU</h2>
+                <p className="text-xs text-slate-300">Smart Community Issue Resolution</p>
+              </div>
+            </div>
+
+            <div className="space-y-3 pt-4">
+              <span className="inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-white/10 text-[#D9A441]">
+                Citizen Portal
+              </span>
+              <h3 className="font-display font-bold text-3xl leading-snug text-white">
+                Report Issues & Track Civic Progress
+              </h3>
+              <p className="text-sm text-slate-300 leading-relaxed">
+                Sign in with your registered email and password, then verify the 6-digit code delivered to your Gmail inbox.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 pt-8 border-t border-white/15 text-xs text-slate-300">
+            <p className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#D9A441]" />
+              Mandatory 6-digit Gmail OTP verification on every login
+            </p>
+            <p>Need an account? Register in under 60 seconds.</p>
+          </div>
+        </div>
+
+        {/* Right Form Column */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="p-7 sm:p-10 flex flex-col justify-center"
+        >
+          <div className="mb-6">
+            <h1 className="font-display font-bold text-2xl text-[#17324D] dark:text-white">
+              Citizen Sign In
+            </h1>
+            <p className="text-sm text-[#687780] dark:text-slate-400 mt-1">
+              Enter your registered email and password to receive a verification code.
+            </p>
+          </div>
+
+          {errorMsg && (
+            <div className="mb-4 p-3 rounded-xl bg-[#B94B4B]/10 border border-[#B94B4B]/30 text-[#B94B4B] text-xs font-medium">
+              {errorMsg}
+            </div>
+          )}
+
+          <form onSubmit={handleCredentialsSubmit} className="space-y-4">
+            <div>
+              <label className="text-xs font-semibold text-[#263238] dark:text-slate-300 mb-1.5 block">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-[#287C78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="email"
+                  required
+                  disabled={phase === 'verify'}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="citizen@gmail.com"
+                  className="smart-input pl-10 disabled:opacity-70"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-[#263238] dark:text-slate-300 mb-1.5 block">
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-[#287C78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  disabled={phase === 'verify'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="smart-input pl-10 pr-11 disabled:opacity-70"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#687780] hover:text-[#17324D] dark:hover:text-white"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-xs pt-0.5">
+              <label className="inline-flex items-center gap-2 cursor-pointer text-[#687780] dark:text-slate-300 select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="w-4 h-4 rounded border-[#E2E7E5] accent-[#287C78]"
+                />
+                Remember me
+              </label>
+              <Link to="/forgot-password" className="text-[#287C78] hover:underline font-semibold">
+                Forgot Password?
+              </Link>
+            </div>
+
+            {phase === 'credentials' && (
+              <button type="submit" disabled={loading} className="smart-btn-primary w-full py-3 text-sm">
+                {loading ? (
+                  <span className="inline-flex items-center gap-2">
+                    <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                    Sending Code to Email...
+                  </span>
+                ) : (
+                  <>
+                    Login & Send Verification Code <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            )}
+          </form>
+
+          {phase === 'verify' && (
+            <EmailOtpSection
+              heading="Email Verification"
+              email={email.trim()}
+              onVerify={handleOtpVerify}
+              onResend={handleResend}
+              loading={verifying}
+              resending={resending}
+              errorMsg={otpError}
+              submitLabel="Verify OTP & Sign In"
+              resendLabel="Resend OTP"
+              onCancel={() => {
+                setPhase('credentials');
+                setOtpError('');
+              }}
+            />
+          )}
+
+          <div className="mt-6 pt-5 border-t border-[#E2E7E5] dark:border-slate-700 flex items-center justify-between text-xs text-[#687780] dark:text-slate-400">
+            <Link to="/register" className="hover:text-[#17324D] dark:hover:text-white font-semibold">
+              Create Citizen Account
+            </Link>
+            <Link to="/admin/login" className="inline-flex items-center gap-1 text-[#287C78] font-semibold hover:underline">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Admin Login
+            </Link>
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
+
+======================================================================
+FILE: client/src/pages/auth/OtpVerifyPage.jsx
+======================================================================
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ExternalLink,
+  Mail,
+  MailCheck,
+  RefreshCw,
+  ShieldCheck,
+  Terminal,
+  XCircle,
+} from 'lucide-react';
+import api from '../../utils/api';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import SmartCityBackground from '../../components/ui/SmartCityBackground';
+
+function loadSavedContext(locationState) {
+  if (locationState?.email) return locationState;
+  try {
+    const raw = sessionStorage.getItem('samasya_otp_ctx');
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+export default function OtpVerifyPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { setSession } = useAuth();
+  const toast = useToast();
+
+  const initialCtx = loadSavedContext(location.state);
+
+  const [email, setEmail] = useState(initialCtx.email || '');
+  const [editingEmail, setEditingEmail] = useState(!initialCtx.email);
+  const [purpose] = useState(initialCtx.purpose || 'register');
+  const [previewUrl, setPreviewUrl] = useState(initialCtx.emailPreviewUrl || '');
+  const [deliveryMode, setDeliveryMode] = useState(initialCtx.deliveryMode || '');
+  const [digits, setDigits] = useState(['', '', '', '', '', '']);
+  const [secondsLeft, setSecondsLeft] = useState(120);
+  const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [status, setStatus] = useState('idle'); // idle | success | error
+  const [errorMsg, setErrorMsg] = useState('');
+  const inputsRef = useRef([]);
+
+  useEffect(() => {
+    if (email) {
+      sessionStorage.setItem(
+        'samasya_otp_ctx',
+        JSON.stringify({ email, purpose, emailPreviewUrl: previewUrl, deliveryMode })
+      );
+    }
+  }, [email, purpose, previewUrl, deliveryMode]);
+
+  useEffect(() => {
+    if (secondsLeft <= 0) return;
+    const t = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [secondsLeft]);
+
+  const handleDigitChange = (index, val) => {
+    const onlyDigits = val.replace(/\D/g, '');
+    if (!onlyDigits) {
+      const next = [...digits];
+      next[index] = '';
+      setDigits(next);
+      return;
+    }
+
+    // Support typing or autofilling multiple digits into one box
+    if (onlyDigits.length > 1) {
+      const chars = onlyDigits.slice(0, 6).split('');
+      const next = [...digits];
+      chars.forEach((ch, offset) => {
+        if (index + offset < 6) next[index + offset] = ch;
+      });
+      setDigits(next);
+      setStatus('idle');
+      setErrorMsg('');
+      const targetIdx = Math.min(5, index + chars.length);
+      inputsRef.current[targetIdx]?.focus();
+      return;
+    }
+
+    const next = [...digits];
+    next[index] = onlyDigits;
+    setDigits(next);
+    setStatus('idle');
+    setErrorMsg('');
+    if (index < 5) {
+      inputsRef.current[index + 1]?.focus();
+    }
+  };
+
+  const handleKeyDown = (index, e) => {
+    if (e.key === 'Backspace' && !digits[index] && index > 0) {
+      inputsRef.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      inputsRef.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < 5) {
+      inputsRef.current[index + 1]?.focus();
+    }
+  };
+
+  const handlePaste = (e) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (!pasted) return;
+    const next = ['', '', '', '', '', ''];
+    pasted.split('').forEach((ch, i) => {
+      next[i] = ch;
+    });
+    setDigits(next);
+    setStatus('idle');
+    setErrorMsg('');
+    inputsRef.current[Math.min(5, pasted.length - 1)]?.focus();
+  };
+
+  const handleVerify = async (e) => {
+    e.preventDefault();
+    const otp = digits.join('');
+    if (!email.trim()) {
+      setStatus('error');
+      setErrorMsg('Please enter your registered email address.');
+      return;
+    }
+    if (otp.length !== 6) {
+      setStatus('error');
+      setErrorMsg('Please enter all 6 digits of your verification code.');
+      return;
+    }
+
+    setLoading(true);
+    setStatus('idle');
+    setErrorMsg('');
+    try {
+      const { data } = await api.post('/auth/verify-otp', {
+        email: email.trim(),
+        otp,
+        purpose,
+      });
+      setStatus('success');
+      sessionStorage.removeItem('samasya_otp_ctx');
+      toast.success(data.message);
+      setTimeout(() => {
+        if (purpose === 'register' && data.token) {
+          setSession(data.token, data.user);
+          navigate('/dashboard');
+        } else {
+          navigate('/login');
+        }
+      }, 900);
+    } catch (err) {
+      setStatus('error');
+      const statusCode = err.response?.status;
+      setErrorMsg(
+        !err.response || statusCode >= 502
+          ? 'Cannot connect to backend server (port 5000).'
+          : err.response?.data?.message || 'OTP verification failed.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (!email.trim()) {
+      toast.error('Please enter your email address first.');
+      setEditingEmail(true);
+      return;
+    }
+    setResending(true);
+    setErrorMsg('');
+    try {
+      const { data } = await api.post('/auth/resend-otp', { email: email.trim(), purpose });
+      setSecondsLeft(120);
+      setDigits(['', '', '', '', '', '']);
+      setStatus('idle');
+      if (data.emailPreviewUrl) setPreviewUrl(data.emailPreviewUrl);
+      if (data.deliveryMode) setDeliveryMode(data.deliveryMode);
+      toast.success('Fresh 6-digit OTP dispatched!');
+      inputsRef.current[0]?.focus();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not resend OTP.');
+    } finally {
+      setResending(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen relative flex flex-col items-center justify-center p-4">
+      <SmartCityBackground />
+
+      <div className="max-w-md w-full mb-3">
+        <Link
+          to="/login"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-[#4EA8A3] hover:text-[#287C78] transition"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Sign In
+        </Link>
+      </div>
+
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 16 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        className="max-w-md w-full glass-panel rounded-3xl p-7 sm:p-8 text-center shadow-2xl"
+      >
+        <motion.div
+          animate={status === 'success' ? { scale: [1, 1.15, 1] } : {}}
+          className={`w-16 h-16 rounded-2xl mx-auto flex items-center justify-center mb-5 border ${
+            status === 'success'
+              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+              : status === 'error'
+              ? 'bg-rose-500/15 border-rose-500/40 text-rose-400'
+              : 'bg-[#287C78] border-[#287C78]/ text-[#287C78]'
+          }`}
+        >
+          {status === 'success' ? (
+            <CheckCircle2 className="w-8 h-8" />
+          ) : status === 'error' ? (
+            <XCircle className="w-8 h-8" />
+          ) : (
+            <MailCheck className="w-8 h-8" />
+          )}
+        </motion.div>
+
+        <h1 className="font-display font-bold text-2xl text-slate-900 dark:text-white">
+          Email OTP Verification
+        </h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+          Enter the 6-digit security code dispatched to your email.
+        </p>
+
+        {previewUrl && (
+          <a
+            href={previewUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#287C78] border border-[#287C78]/ text-xs font-semibold text-[#287C78] dark:text-[#4EA8A3] hover:bg-[#287C78] transition"
+          >
+            Open Dev Email Inbox (View OTP) <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        )}
+
+        {!previewUrl && deliveryMode === 'dev-console' && (
+          <div className="mt-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-left text-xs text-amber-600 dark:text-amber-300 flex items-start gap-2">
+            <Terminal className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              SMTP is not configured in <code>server/.env</code>. Check your backend server terminal output for the generated 6-digit OTP code.
+            </span>
+          </div>
+        )}
+
+        <form onSubmit={handleVerify} className="mt-6 space-y-5">
+          {editingEmail ? (
+            <div className="relative">
+              <Mail className="w-4 h-4 text-[#287C78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter registered email"
+                className="smart-input pl-10"
+              />
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2 text-xs bg-[#287C78] border border-[#287C78]/ rounded-xl py-2 px-3">
+              <span className="font-semibold text-[#287C78] truncate">{email}</span>
+              <button
+                type="button"
+                onClick={() => setEditingEmail(true)}
+                className="text-[11px] font-semibold text-slate-500 hover:text-[#287C78] shrink-0"
+              >
+                Change
+              </button>
+            </div>
+          )}
+
+          {/* Six Separate OTP Input Boxes */}
+          <div className="flex items-center justify-center gap-2 sm:gap-2.5" onPaste={handlePaste}>
+            {digits.map((d, idx) => (
+              <input
+                key={idx}
+                ref={(el) => (inputsRef.current[idx] = el)}
+                type="text"
+                inputMode="numeric"
+                autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+                maxLength={6}
+                value={d}
+                onChange={(e) => handleDigitChange(idx, e.target.value)}
+                onKeyDown={(e) => handleKeyDown(idx, e)}
+                aria-label={`OTP digit ${idx + 1}`}
+                className={`w-11 h-14 sm:w-12 sm:h-14 text-center text-xl font-display font-bold rounded-xl border-2 bg-white/90 dark:bg-[#13263A] transition-all focus:outline-none focus:scale-105 ${
+                  status === 'error'
+                    ? 'border-rose-500 text-rose-400'
+                    : d
+                    ? 'border-[#287C78] text-[#287C78] dark:text-[#4EA8A3] shadow-card'
+                    : 'border-slate-300 dark:border-[#287C78]/ focus:border-[#287C78]'
+                }`}
+              />
+            ))}
+          </div>
+
+          {errorMsg && (
+            <p className="text-xs text-rose-500 dark:text-rose-400 font-medium">{errorMsg}</p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading || status === 'success'}
+            className="smart-btn-primary w-full py-3 text-sm"
+          >
+            {loading ? (
+              <span className="inline-flex items-center gap-2">
+                <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                Verifying Code...
+              </span>
+            ) : status === 'success' ? (
+              'Verified! Redirecting...'
+            ) : (
+              <>
+                <ShieldCheck className="w-4 h-4" />
+                Verify & Activate
+              </>
+            )}
+          </button>
+        </form>
+
+        <div className="mt-6 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span>
+            {secondsLeft > 0
+              ? `Resend in ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`
+              : 'Did not receive the code?'}
+          </span>
+          <button
+            type="button"
+            disabled={secondsLeft > 0 || resending}
+            onClick={handleResend}
+            className="inline-flex items-center gap-1 font-semibold text-[#287C78] disabled:opacity-40 hover:underline"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} />
+            Resend OTP
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+
+======================================================================
+FILE: client/src/components/auth/EmailOtpSection.jsx
+======================================================================
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { MailCheck, RefreshCw, ShieldCheck } from 'lucide-react';
+
+export default function EmailOtpSection({
+  email,
+  onVerify,
+  onResend,
+  loading = false,
+  resending = false,
+  errorMsg = '',
+  heading = 'Email Verification',
+  submitLabel = 'Verify OTP',
+  resendLabel = 'Resend OTP',
+  onCancel,
+}) {
+  const [digits, setDigits] = useState(['', '', '', '', '', '']);
+  const [resendCooldown, setResendCooldown] = useState(60);
+  const [expirySeconds, setExpirySeconds] = useState(300); // 5 minutes
+  const [localError, setLocalError] = useState('');
+  const inputsRef = useRef([]);
+
+  useEffect(() => {
+    inputsRef.current[0]?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const t = setTimeout(() => setResendCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendCooldown]);
+
+  useEffect(() => {
+    if (expirySeconds <= 0) return;
+    const t = setTimeout(() => setExpirySeconds((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [expirySeconds]);
+
+  const handleDigitChange = (index, val) => {
+    const clean = val.replace(/\D/g, '');
+    if (!clean) {
+      const next = [...digits];
+      next[index] = '';
+      setDigits(next);
+      return;
+    }
+
+    if (clean.length > 1) {
+      const next = [...digits];
+      clean
+        .slice(0, 6)
+        .split('')
+        .forEach((ch, offset) => {
+          if (index + offset < 6) next[index + offset] = ch;
+        });
+      setDigits(next);
+      setLocalError('');
+      inputsRef.current[Math.min(5, index + clean.length)]?.focus();
+      return;
+    }
+
+    const next = [...digits];
+    next[index] = clean;
+    setDigits(next);
+    setLocalError('');
+    if (index < 5) inputsRef.current[index + 1]?.focus();
+  };
+
+  const handleKeyDown = (index, e) => {
+    if (e.key === 'Backspace' && !digits[index] && index > 0) {
+      inputsRef.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      inputsRef.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < 5) {
+      inputsRef.current[index + 1]?.focus();
+    }
+  };
+
+  const handlePaste = (e) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (!pasted) return;
+    const next = ['', '', '', '', '', ''];
+    pasted.split('').forEach((ch, idx) => {
+      next[idx] = ch;
+    });
+    setDigits(next);
+    setLocalError('');
+    inputsRef.current[Math.min(5, pasted.length - 1)]?.focus();
+  };
+
+  const handleVerifySubmit = (e) => {
+    e.preventDefault();
+    if (expirySeconds <= 0) {
+      setLocalError('Verification code expired. Please click Resend OTP.');
+      return;
+    }
+    const code = digits.join('');
+    if (code.length !== 6) {
+      setLocalError('Please enter all 6 digits from your email.');
+      return;
+    }
+    setLocalError('');
+    onVerify(code);
+  };
+
+  const handleResendClick = async () => {
+    setDigits(['', '', '', '', '', '']);
+    setLocalError('');
+    const ok = await onResend();
+    if (ok !== false) {
+      setResendCooldown(60);
+      setExpirySeconds(300);
+      inputsRef.current[0]?.focus();
+    }
+  };
+
+  const displayError = localError || errorMsg;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2 }}
+      className="mt-5 p-5 rounded-2xl bg-[#F7F7F2] dark:bg-[#0D1B2A] border border-[#E2E7E5] dark:border-slate-700 space-y-4"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-[#287C78]/15 text-[#287C78] flex items-center justify-center shrink-0">
+            <MailCheck className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="font-display font-bold text-base text-[#17324D] dark:text-white leading-none">
+              {heading}
+            </h3>
+            <p className="text-[11px] text-[#687780] dark:text-slate-400 mt-1 truncate">
+              6-digit code sent to <span className="font-semibold text-[#263238] dark:text-slate-200">{email}</span>
+            </p>
+          </div>
+        </div>
+        <span className="text-xs font-mono font-semibold text-[#17324D] dark:text-slate-200 bg-white dark:bg-[#13263A] px-2.5 py-1 rounded-lg border border-[#E2E7E5] dark:border-slate-700 shrink-0">
+          {Math.floor(expirySeconds / 60)}:{String(expirySeconds % 60).padStart(2, '0')}
+        </span>
+      </div>
+
+      <form onSubmit={handleVerifySubmit} className="space-y-4">
+        <div className="flex items-center justify-center gap-2" onPaste={handlePaste}>
+          {digits.map((d, idx) => (
+            <input
+              key={idx}
+              ref={(el) => (inputsRef.current[idx] = el)}
+              type="text"
+              inputMode="numeric"
+              autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+              maxLength={6}
+              value={d}
+              onChange={(e) => handleDigitChange(idx, e.target.value)}
+              onKeyDown={(e) => handleKeyDown(idx, e)}
+              aria-label={`Email OTP digit ${idx + 1}`}
+              className={`w-10 h-12 sm:w-11 sm:h-13 text-center text-lg font-display font-bold rounded-xl border bg-white dark:bg-[#13263A] transition-colors focus:outline-none ${
+                displayError
+                  ? 'border-[#B94B4B] text-[#B94B4B]'
+                  : d
+                  ? 'border-[#287C78] text-[#17324D] dark:text-white ring-2 ring-[#287C78]/20'
+                  : 'border-[#E2E7E5] dark:border-slate-700 text-[#263238] dark:text-white focus:border-[#287C78]'
+              }`}
+            />
+          ))}
+        </div>
+
+        {displayError && (
+          <p className="text-xs text-[#B94B4B] font-medium text-center">{displayError}</p>
+        )}
+
+        <div className="flex items-center gap-2.5">
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="civic-btn-outline px-4 py-2.5 text-xs"
+            >
+              Back
+            </button>
+          )}
+          <button type="submit" disabled={loading} className="smart-btn-primary flex-1 py-2.5 text-sm">
+            {loading ? (
+              <span className="inline-flex items-center gap-2">
+                <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                Verifying...
+              </span>
+            ) : (
+              <>
+                <ShieldCheck className="w-4 h-4" />
+                {submitLabel}
+              </>
+            )}
+          </button>
+        </div>
+      </form>
+
+      <div className="flex items-center justify-between text-xs text-[#687780] dark:text-slate-400 pt-1">
+        <span>
+          {resendCooldown > 0 ? `Resend available in ${resendCooldown}s` : 'Did not receive email?'}
+        </span>
+        <button
+          type="button"
+          disabled={resendCooldown > 0 || resending}
+          onClick={handleResendClick}
+          className="inline-flex items-center gap-1 font-semibold text-[#287C78] disabled:opacity-45 hover:underline"
+        >
+          <RefreshCw className={`w-3 h-3 ${resending ? 'animate-spin' : ''}`} />
+          {resendLabel}
+        </button>
+      </div>
+    </motion.div>
+  );
+}
+
+
+======================================================================
+FILE: client/src/context/AuthContext.jsx
+======================================================================
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import api from '../utils/api';
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchMe = useCallback(async () => {
+    const token = localStorage.getItem('samasya_token');
+    if (!token) {
+      setUser(null);
+      setLoading(false);
+      return null;
+    }
+    try {
+      const { data } = await api.get('/auth/me');
+      setUser(data.user);
+      return data.user;
+    } catch (err) {
+      if (err.response?.status === 401 || err.response?.status === 403) {
+        localStorage.removeItem('samasya_token');
+        setUser(null);
+      }
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchMe();
+  }, [fetchMe]);
+
+  const setSession = (token, userData) => {
+    if (token) localStorage.setItem('samasya_token', token);
+    setUser(userData);
+  };
+
+  const logout = () => {
+    localStorage.removeItem('samasya_token');
+    setUser(null);
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        setUser,
+        loading,
+        isAuthenticated: Boolean(user),
+        isAdmin: user?.role === 'admin' || user?.role === 'superadmin',
+        isSuperAdmin: user?.role === 'superadmin',
+        setSession,
+        refreshUser: fetchMe,
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export const useAuth = () => useContext(AuthContext);
+
+
+======================================================================
+FILE: client/src/utils/api.js
+======================================================================
+import axios from 'axios';
+
+const API_BASE = import.meta.env.VITE_API_URL || '/api';
+
+const api = axios.create({
+  baseURL: API_BASE,
+  timeout: 20000,
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('samasya_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      const currentPath = window.location.pathname;
+      if (!['/login', '/admin/login', '/register', '/verify-otp', '/forgot-password'].includes(currentPath)) {
+        localStorage.removeItem('samasya_token');
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
+export const resolveAssetUrl = (path) => {
+  if (!path) return '';
+  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('blob:')) {
+    return path;
+  }
+  return path.startsWith('/') ? path : `/${path}`;
+};
+
+export default api;
+
+
+======================================================================
+FILE: server/src/server.js
+======================================================================
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import morgan from 'morgan';
+import path from 'path';
+import fs from 'fs';
+import rateLimit from 'express-rate-limit';
+import { fileURLToPath } from 'url';
+
+import { connectDB } from './config/db.js';
+import { ensureSeedData } from './utils/seed.js';
+
+import authRoutes from './routes/authRoutes.js';
+import complaintRoutes from './routes/complaintRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+import wardRoutes from './routes/wardRoutes.js';
+import departmentRoutes from './routes/departmentRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import feedbackRoutes from './routes/feedbackRoutes.js';
+import publicRoutes from './routes/publicRoutes.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',') : ['http://localhost:5173', 'http://localhost:3000'],
+    credentials: true,
+  })
+);
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(morgan('dev'));
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Serve uploaded images safely
+app.use('/uploads', express.static(path.resolve(__dirname, '../uploads')));
+
+// API Routes
+app.get('/api/health', (req, res) => {
+  res.json({ success: true, status: 'ok', service: 'Samasya Setu API', timestamp: new Date().toISOString() });
+});
+
+app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/complaints', complaintRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/wards', wardRoutes);
+app.use('/api/departments', departmentRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/feedback', feedbackRoutes);
+app.use('/api/public', publicRoutes);
+
+// Serve built frontend in production deployments when client/dist is present
+const clientDistDir = path.resolve(__dirname, '../../client/dist');
+if (process.env.NODE_ENV === 'production' && fs.existsSync(clientDistDir)) {
+  app.use(express.static(clientDistDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) return next();
+    res.sendFile(path.join(clientDistDir, 'index.html'));
+  });
+}
+
+// Global error handler
+app.use((err, req, res, next) => {
+  console.error('Unhandled API Error:', err);
+  if (err.name === 'MulterError') {
+    return res.status(400).json({ success: false, message: `File upload error: ${err.message}` });
+  }
+  return res.status(err.status || 500).json({
+    success: false,
+    message: err.message || 'Internal server error.',
+  });
+});
+
+const PORT = process.env.PORT || 5000;
+
+async function startServer() {
+  await connectDB();
+  await ensureSeedData();
+  app.listen(PORT, () => {
+    console.log(`Samasya Setu Server running on http://localhost:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});
+
+
+======================================================================
+FILE: server/src/routes/authRoutes.js
+======================================================================
+import express from 'express';
+import rateLimit from 'express-rate-limit';
+import {
+  register,
+  verifyRegisterOtp,
+  login,
+  verifyLoginOtp,
+  adminLogin,
+  verifyAdminLoginOtp,
+  resendEmailOtp,
+  forgotPassword,
+  verifyForgotPasswordOtp,
+  resetPassword,
+  getMe,
+  updateProfile,
+  changePassword,
+} from '../controllers/authController.js';
+import { protect } from '../middleware/auth.js';
+import { uploadAvatar } from '../middleware/upload.js';
+
+const router = express.Router();
+
+const otpRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many OTP requests. Please wait 15 minutes and try again.' },
+});
+
+const otpVerifyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many verification attempts. Please wait and try again.' },
+});
+
+router.post('/register', otpRequestLimiter, uploadAvatar.single('avatar'), register);
+router.post('/register/verify', otpVerifyLimiter, verifyRegisterOtp);
+
+router.post('/login', otpRequestLimiter, login);
+router.post('/login/verify', otpVerifyLimiter, verifyLoginOtp);
+
+router.post('/admin-login', otpRequestLimiter, adminLogin);
+router.post('/admin-login/verify', otpVerifyLimiter, verifyAdminLoginOtp);
+
+router.post('/resend-otp', otpRequestLimiter, resendEmailOtp);
+router.post('/forgot-password', otpRequestLimiter, forgotPassword);
+router.post('/forgot-password/verify', otpVerifyLimiter, verifyForgotPasswordOtp);
+router.post('/reset-password', otpVerifyLimiter, resetPassword);
+
+router.get('/me', protect, getMe);
+router.put('/profile', protect, uploadAvatar.single('avatar'), updateProfile);
+router.put('/change-password', protect, changePassword);
+
+export default router;
+
+
+======================================================================
+FILE: server/src/controllers/authController.js
+======================================================================
+import crypto from 'crypto';
+import jwt from 'jsonwebtoken';
+import User from '../models/User.js';
+import Admin from '../models/Admin.js';
+import PlatformSettings from '../models/PlatformSettings.js';
+import { sendOtpEmail } from '../utils/emailService.js';
+import { logActivity } from '../utils/activityLogger.js';
+import { normalizeIndianMobile } from '../utils/phoneHelper.js';
+
+const OTP_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
+const RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
+const MAX_OTP_ATTEMPTS = 5;
+
+function signSessionToken(principal, principalType = 'user') {
+  return jwt.sign(
+    { id: principal._id, role: principal.role, principalType },
+    process.env.JWT_SECRET,
+    { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+  );
+}
+
+function generateSixDigitOtp() {
+  return String(crypto.randomInt(100000, 1000000));
+}
+
+function getOtpSecret() {
+  return process.env.OTP_SECRET || process.env.JWT_SECRET || 'samasya_setu_otp_hmac_fallback';
+}
+
+function hashOtp(email, purpose, otp) {
+  return crypto
+    .createHmac('sha256', getOtpSecret())
+    .update(`${String(email).trim().toLowerCase()}:${purpose}:${String(otp).trim()}`)
+    .digest('hex');
+}
+
+function timingSafeHexEqual(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
+}
+
+// 1. CITIZEN REGISTRATION: Validate, hash password, deliver real 6-digit Gmail OTP
+export const register = async (req, res) => {
+  try {
+    const settings = await PlatformSettings.findOne({ singletonKey: 'default' });
+    if (settings && settings.allowPublicRegistration === false) {
+      return res.status(403).json({ success: false, message: 'Public registration is currently disabled.' });
+    }
+
+    const { name, email, phone, mobileNumber, password, confirmPassword, address, ward } = req.body;
+    if (!name || !email || !password) {
+      return res.status(400).json({ success: false, message: 'Name, email, and password are required.' });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters.' });
+    }
+    if (confirmPassword !== undefined && password !== confirmPassword) {
+      return res.status(400).json({ success: false, message: 'Passwords do not match.' });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const rawMobile = mobileNumber || phone || '';
+    const normalizedMobile = rawMobile ? normalizeIndianMobile(rawMobile) : null;
+    if (rawMobile && !normalizedMobile) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid 10-digit Indian mobile number.' });
+    }
+
+    const existing = await User.findOne({ email: normalizedEmail }).select('+otpLastSentAt');
+    if (existing && existing.isVerified) {
+      return res.status(409).json({ success: false, message: 'An account with this email already exists.' });
+    }
+
+    if (existing?.otpLastSentAt && Date.now() - new Date(existing.otpLastSentAt).getTime() < RESEND_COOLDOWN_MS) {
+      const waitSec = Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - new Date(existing.otpLastSentAt).getTime())) / 1000);
+      return res.status(429).json({
+        success: false,
+        message: `Please wait ${waitSec} seconds before requesting a new verification code.`,
+      });
+    }
+
+    if (normalizedMobile) {
+      const phoneTaken = await User.findOne({
+        $or: [{ mobileNumber: normalizedMobile }, { phone: normalizedMobile }],
+        ...(existing ? { _id: { $ne: existing._id } } : {}),
+      });
+      if (phoneTaken && phoneTaken.isVerified) {
+        return res.status(409).json({ success: false, message: 'This mobile number is already registered.' });
+      }
+    }
+
+    const otp = generateSixDigitOtp();
+    const otpHash = hashOtp(normalizedEmail, 'register', otp);
+    const otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+    const now = new Date();
+    const avatarPath = req.file ? `/uploads/avatars/${req.file.filename}` : '';
+
+    // Send real Gmail OTP before persisting/invalidating OTP state
+    await sendOtpEmail({
+      to: normalizedEmail,
+      name: name.trim(),
+      otp,
+      purpose: 'register',
+    });
+
+    if (existing && !existing.isVerified) {
+      existing.name = name.trim();
+      existing.phone = normalizedMobile || '';
+      existing.mobileNumber = normalizedMobile || undefined;
+      existing.passwordHash = password;
+      existing.password = undefined;
+      existing.address = address?.trim() || '';
+      existing.ward = ward || null;
+      if (avatarPath) existing.avatar = avatarPath;
+      existing.otpCodeHash = otpHash;
+      existing.otpExpiresAt = otpExpiresAt;
+      existing.otpPurpose = 'register';
+      existing.otpAttempts = 0;
+      existing.otpLastSentAt = now;
+      await existing.save();
+    } else {
+      await User.create({
+        name: name.trim(),
+        email: normalizedEmail,
+        phone: normalizedMobile || '',
+        ...(normalizedMobile ? { mobileNumber: normalizedMobile } : {}),
+        passwordHash: password,
+        address: address?.trim() || '',
+        ward: ward || null,
+        avatar: avatarPath,
+        role: 'citizen',
+        isVerified: false,
+        otpCodeHash: otpHash,
+        otpExpiresAt,
+        otpPurpose: 'register',
+        otpAttempts: 0,
+        otpLastSentAt: now,
+      });
+    }
+
+    return res.status(201).json({
+      success: true,
+      requiresVerification: true,
+      email: normalizedEmail,
+      message: 'Verification code sent to your email.',
+    });
+  } catch (error) {
+    console.error('Register error:', error.message);
+    return res.status(error.status || 500).json({
+      success: false,
+      message: error.message || 'Registration failed.',
+    });
+  }
+};
+
+// 2. VERIFY REGISTRATION EMAIL OTP
+export const verifyRegisterOtp = async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+    if (!email || !otp) {
+      return res.status(400).json({ success: false, message: 'Email and 6-digit verification code are required.' });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail }).select(
+      '+otpCodeHash +otpExpiresAt +otpPurpose +otpAttempts'
+    );
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Account not found.' });
+    }
+    if (!user.otpCodeHash || !user.otpExpiresAt || user.otpPurpose !== 'register') {
+      return res.status(400).json({ success: false, message: 'No active verification code. Click Resend OTP.' });
+    }
+    if (user.otpAttempts >= MAX_OTP_ATTEMPTS) {
+      return res.status(429).json({ success: false, message: 'Maximum verification attempts exceeded. Request a new OTP.' });
+    }
+    if (user.otpExpiresAt < new Date()) {
+      return res.status(400).json({ success: false, message: 'Verification code expired. Click Resend OTP.' });
+    }
+
+    const incomingHash = hashOtp(normalizedEmail, 'register', otp);
+    if (!timingSafeHexEqual(incomingHash, user.otpCodeHash)) {
+      user.otpAttempts = (user.otpAttempts || 0) + 1;
+      await user.save();
+      return res.status(400).json({
+        success: false,
+        message: `Incorrect verification code. ${Math.max(0, MAX_OTP_ATTEMPTS - user.otpAttempts)} attempts remaining.`,
+      });
+    }
+
+    user.isVerified = true;
+    user.otpCodeHash = null;
+    user.otpExpiresAt = null;
+    user.otpPurpose = null;
+    user.otpAttempts = 0;
+    user.otpLastSentAt = null;
+    await user.save();
+
+    await logActivity({
+      actor: user,
+      action: 'Citizen verified Gmail OTP & activated account',
+      entityType: 'Auth',
+      entityId: user._id,
+      details: `Email: ${user.email}`,
+    });
+
+    return res.json({
+      success: true,
+      message: 'Registration successful! Please log in.',
+    });
+  } catch (error) {
+    console.error('Verify register OTP error:', error.message);
+    return res.status(500).json({ success: false, message: 'Verification failed.' });
+  }
+};
+
+// 3. CITIZEN LOGIN STEP 1: Validate Email + Password against MongoDB, then send 6-digit Gmail OTP
+export const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ success: false, message: 'Email address and password are required.' });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail }).select(
+      '+passwordHash +password +otpLastSentAt'
+    );
+
+    if (!user) {
+      const isAdminAccount = await Admin.findOne({ email: normalizedEmail }).lean();
+      if (isAdminAccount) {
+        return res.status(403).json({
+          success: false,
+          message: 'This is an Administrator account. Please sign in at /admin/login.',
+        });
+      }
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password.',
+      });
+    }
+
+    if (!(await user.comparePassword(password))) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password.',
+      });
+    }
+
+    if (!user.isActive) {
+      return res.status(403).json({ success: false, message: 'Your account has been suspended. Contact administrator.' });
+    }
+
+    if (user.otpLastSentAt && Date.now() - new Date(user.otpLastSentAt).getTime() < RESEND_COOLDOWN_MS) {
+      const waitSec = Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - new Date(user.otpLastSentAt).getTime())) / 1000);
+      return res.status(429).json({
+        success: false,
+        message: `Please wait ${waitSec} seconds before requesting another OTP.`,
+      });
+    }
+
+    const otp = generateSixDigitOtp();
+    const otpHash = hashOtp(normalizedEmail, 'login', otp);
+
+    await sendOtpEmail({
+      to: user.email,
+      name: user.name,
+      otp,
+      purpose: 'login',
+    });
+
+    user.otpCodeHash = otpHash;
+    user.otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+    user.otpPurpose = 'login';
+    user.otpAttempts = 0;
+    user.otpLastSentAt = new Date();
+    await user.save();
+
+    return res.json({
+      success: true,
+      requiresVerification: true,
+      email: user.email,
+      message: 'Verification code sent to your email.',
+    });
+  } catch (error) {
+    console.error('Login error:', error.message);
+    return res.status(error.status || 500).json({
+      success: false,
+      message: error.message || 'Login failed.',
+    });
+  }
+};
+
+// 4. CITIZEN LOGIN STEP 2: Verify 6-digit Gmail OTP & issue JWT
+export const verifyLoginOtp = async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+    if (!email || !otp) {
+      return res.status(400).json({ success: false, message: 'Email and 6-digit verification code are required.' });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail })
+      .select('+otpCodeHash +otpExpiresAt +otpPurpose +otpAttempts')
+      .populate('ward', 'name code')
+      .populate('department', 'name code');
+
+    if (!user || !user.isActive) {
+      return res.status(403).json({ success: false, message: 'User account is unavailable.' });
+    }
+    if (!user.otpCodeHash || !user.otpExpiresAt || user.otpPurpose !== 'login') {
+      return res.status(400).json({ success: false, message: 'No active verification code. Click Resend OTP.' });
+    }
+    if (user.otpAttempts >= MAX_OTP_ATTEMPTS) {
+      return res.status(429).json({ success: false, message: 'Maximum verification attempts exceeded. Request a new OTP.' });
+    }
+    if (user.otpExpiresAt < new Date()) {
+      return res.status(400).json({ success: false, message: 'Verification code expired. Click Resend OTP.' });
+    }
+
+    const incomingHash = hashOtp(normalizedEmail, 'login', otp);
+    if (!timingSafeHexEqual(incomingHash, user.otpCodeHash)) {
+      user.otpAttempts = (user.otpAttempts || 0) + 1;
+      await user.save();
+      return res.status(400).json({
+        success: false,
+        message: `Incorrect verification code. ${Math.max(0, MAX_OTP_ATTEMPTS - user.otpAttempts)} attempts remaining.`,
+      });
+    }
+
+    user.isVerified = true;
+    user.otpCodeHash = null;
+    user.otpExpiresAt = null;
+    user.otpPurpose = null;
+    user.otpAttempts = 0;
+    user.otpLastSentAt = null;
+    user.lastLoginAt = new Date();
+    await user.save();
+
+    const token = signSessionToken(user, 'user');
+    await logActivity({
+      actor: user,
+      action: 'Citizen authenticated with Gmail OTP',
+      entityType: 'Auth',
+      entityId: user._id,
+      details: `Email: ${user.email}`,
+    });
+
+    return res.json({
+      success: true,
+      message: 'Login successful.',
+      token,
+      user: user.toSafeObject(),
+    });
+  } catch (error) {
+    console.error('Login OTP verification error:', error.message);
+    return res.status(500).json({ success: false, message: 'Verification failed.' });
+  }
+};
+
+// 5. ADMIN LOGIN STEP 1: Verify Admin Email + Password, send 6-digit code to ADMIN EMAIL
+export const adminLogin = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ success: false, message: 'Official email and password are required.' });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const admin = await Admin.findOne({ email: normalizedEmail }).select('+passwordHash +otpLastSentAt');
+
+    if (!admin || !(await admin.comparePassword(password))) {
+      return res.status(401).json({ success: false, message: 'Invalid administrative credentials.' });
+    }
+    if (!['admin', 'superadmin'].includes(admin.role)) {
+      return res.status(403).json({ success: false, message: 'Access denied.' });
+    }
+    if (!admin.isActive) {
+      return res.status(403).json({ success: false, message: 'Administrator account is inactive.' });
+    }
+
+    if (admin.otpLastSentAt && Date.now() - new Date(admin.otpLastSentAt).getTime() < RESEND_COOLDOWN_MS) {
+      const waitSec = Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - new Date(admin.otpLastSentAt).getTime())) / 1000);
+      return res.status(429).json({
+        success: false,
+        message: `Please wait ${waitSec} seconds before requesting another OTP.`,
+      });
+    }
+
+    const otp = generateSixDigitOtp();
+    const otpHash = hashOtp(normalizedEmail, 'admin-login', otp);
+
+    await sendOtpEmail({
+      to: admin.email,
+      name: admin.name,
+      otp,
+      purpose: 'login',
+    });
+
+    admin.otpCodeHash = otpHash;
+    admin.otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+    admin.otpAttempts = 0;
+    admin.otpLastSentAt = new Date();
+    await admin.save();
+
+    return res.json({
+      success: true,
+      requiresVerification: true,
+      email: admin.email,
+      message: 'Verification code sent to your email.',
+    });
+  } catch (error) {
+    console.error('Admin login error:', error.message);
+    return res.status(error.status || 500).json({
+      success: false,
+      message: error.message || 'Admin authentication failed.',
+    });
+  }
+};
+
+// 6. ADMIN LOGIN STEP 2: Verify 6-digit Gmail OTP & issue Admin JWT
+export const verifyAdminLoginOtp = async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+    if (!email || !otp) {
+      return res.status(400).json({ success: false, message: 'Official email and 6-digit code are required.' });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const admin = await Admin.findOne({ email: normalizedEmail })
+      .select('+otpCodeHash +otpExpiresAt +otpAttempts')
+      .populate('ward', 'name code')
+      .populate('department', 'name code');
+
+    if (!admin || !admin.isActive) {
+      return res.status(403).json({ success: false, message: 'Administrator account unavailable.' });
+    }
+    if (!admin.otpCodeHash || !admin.otpExpiresAt) {
+      return res.status(400).json({ success: false, message: 'No active verification code. Click Resend OTP.' });
+    }
+    if (admin.otpAttempts >= MAX_OTP_ATTEMPTS) {
+      return res.status(429).json({ success: false, message: 'Maximum verification attempts exceeded. Request a new OTP.' });
+    }
+    if (admin.otpExpiresAt < new Date()) {
+      return res.status(400).json({ success: false, message: 'Verification code expired. Click Resend OTP.' });
+    }
+
+    const incomingHash = hashOtp(normalizedEmail, 'admin-login', otp);
+    if (!timingSafeHexEqual(incomingHash, admin.otpCodeHash)) {
+      admin.otpAttempts = (admin.otpAttempts || 0) + 1;
+      await admin.save();
+      return res.status(400).json({
+        success: false,
+        message: `Incorrect verification code. ${Math.max(0, MAX_OTP_ATTEMPTS - admin.otpAttempts)} attempts remaining.`,
+      });
+    }
+
+    admin.otpCodeHash = null;
+    admin.otpExpiresAt = null;
+    admin.otpAttempts = 0;
+    admin.otpLastSentAt = null;
+    admin.lastLoginAt = new Date();
+    await admin.save();
+
+    await logActivity({
+      actor: admin,
+      action: `${admin.role === 'superadmin' ? 'Super Admin' : 'Admin'} authenticated via Gmail OTP`,
+      entityType: 'Auth',
+      entityId: admin._id,
+      details: `Portal login by ${admin.email}`,
+    });
+
+    const token = signSessionToken(admin, 'admin');
+    return res.json({
+      success: true,
+      message: 'Administrative authentication successful.',
+      token,
+      user: admin.toSafeObject(),
+    });
+  } catch (error) {
+    console.error('Admin OTP verification error:', error.message);
+    return res.status(500).json({ success: false, message: 'Admin verification failed.' });
+  }
+};
+
+// 7. RESEND EMAIL OTP (60-second cooldown, invalidates older unused OTP after delivery)
+export const resendEmailOtp = async (req, res) => {
+  try {
+    const { email, purpose = 'login', isAdmin = false } = req.body;
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Email address is required.' });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedPurpose = purpose === 'forgot-password' ? 'reset' : purpose;
+    let account = null;
+    let resolvedPurpose = normalizedPurpose;
+
+    if (isAdmin) {
+      account = await Admin.findOne({ email: normalizedEmail }).select('+otpLastSentAt');
+      resolvedPurpose = normalizedPurpose === 'reset' ? 'reset' : 'admin-login';
+    } else {
+      account = await User.findOne({ email: normalizedEmail }).select('+otpLastSentAt');
+      if (!account) {
+        account = await Admin.findOne({ email: normalizedEmail }).select('+otpLastSentAt');
+        if (account && normalizedPurpose !== 'reset') resolvedPurpose = 'admin-login';
+      }
+    }
+
+    if (!account) {
+      return res.status(404).json({ success: false, message: 'Account not found.' });
+    }
+
+    if (account.otpLastSentAt && Date.now() - new Date(account.otpLastSentAt).getTime() < RESEND_COOLDOWN_MS) {
+      const waitSec = Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - new Date(account.otpLastSentAt).getTime())) / 1000);
+      return res.status(429).json({
+        success: false,
+        message: `Please wait ${waitSec} seconds before requesting a new code.`,
+      });
+    }
+
+    const otp = generateSixDigitOtp();
+    const otpHash = hashOtp(normalizedEmail, resolvedPurpose, otp);
+
+    await sendOtpEmail({
+      to: account.email,
+      name: account.name,
+      otp,
+      purpose: resolvedPurpose === 'reset' ? 'reset' : resolvedPurpose === 'register' ? 'register' : 'login',
+    });
+
+    account.otpCodeHash = otpHash;
+    account.otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+    if ('otpPurpose' in account) account.otpPurpose = resolvedPurpose;
+    account.otpAttempts = 0;
+    account.otpLastSentAt = new Date();
+    await account.save();
+
+    return res.json({
+      success: true,
+      message: 'Verification code sent to your email.',
+    });
+  } catch (error) {
+    console.error('Resend OTP error:', error.message);
+    return res.status(error.status || 500).json({
+      success: false,
+      message: error.message || 'Failed to resend verification code.',
+    });
+  }
+};
+
+// 8. FORGOT PASSWORD STEP 1: Send Reset OTP to Gmail
+export const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Please enter your registered email address.' });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    let principal = await User.findOne({ email: normalizedEmail }).select('+otpLastSentAt');
+    if (!principal) {
+      principal = await Admin.findOne({ email: normalizedEmail }).select('+otpLastSentAt');
+    }
+    if (!principal) {
+      return res.status(404).json({ success: false, message: 'No account found with that email address.' });
+    }
+
+    if (principal.otpLastSentAt && Date.now() - new Date(principal.otpLastSentAt).getTime() < RESEND_COOLDOWN_MS) {
+      const waitSec = Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - new Date(principal.otpLastSentAt).getTime())) / 1000);
+      return res.status(429).json({
+        success: false,
+        message: `Please wait ${waitSec} seconds before requesting another code.`,
+      });
+    }
+
+    const otp = generateSixDigitOtp();
+    const otpHash = hashOtp(normalizedEmail, 'reset', otp);
+
+    await sendOtpEmail({
+      to: principal.email,
+      name: principal.name,
+      otp,
+      purpose: 'reset',
+    });
+
+    principal.otpCodeHash = otpHash;
+    principal.otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+    if ('otpPurpose' in principal) principal.otpPurpose = 'reset';
+    principal.otpAttempts = 0;
+    principal.otpLastSentAt = new Date();
+    await principal.save();
+
+    return res.json({
+      success: true,
+      email: principal.email,
+      message: 'Verification code sent to your email.',
+    });
+  } catch (error) {
+    console.error('Forgot password error:', error.message);
+    return res.status(error.status || 500).json({
+      success: false,
+      message: error.message || 'Failed to send reset code.',
+    });
+  }
+};
+
+// 9. FORGOT PASSWORD STEP 2: Verify Reset OTP (single-use) & issue short-lived resetToken
+export const verifyForgotPasswordOtp = async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+    if (!email || !otp) {
+      return res.status(400).json({ success: false, message: 'Email and 6-digit verification code are required.' });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    let principal = await User.findOne({ email: normalizedEmail }).select(
+      '+otpCodeHash +otpExpiresAt +otpPurpose +otpAttempts'
+    );
+    let principalType = 'user';
+    if (!principal) {
+      principal = await Admin.findOne({ email: normalizedEmail }).select(
+        '+otpCodeHash +otpExpiresAt +otpAttempts'
+      );
+      principalType = 'admin';
+    }
+
+    if (!principal || !principal.otpCodeHash || !principal.otpExpiresAt) {
+      return res.status(400).json({ success: false, message: 'No active reset code. Request a new one.' });
+    }
+    if (principal.otpAttempts >= MAX_OTP_ATTEMPTS) {
+      return res.status(429).json({ success: false, message: 'Maximum verification attempts exceeded. Request a new code.' });
+    }
+    if (principal.otpExpiresAt < new Date()) {
+      return res.status(400).json({ success: false, message: 'Verification code expired. Request a new one.' });
+    }
+
+    const incomingHash = hashOtp(normalizedEmail, 'reset', otp);
+    if (!timingSafeHexEqual(incomingHash, principal.otpCodeHash)) {
+      principal.otpAttempts = (principal.otpAttempts || 0) + 1;
+      await principal.save();
+      return res.status(400).json({
+        success: false,
+        message: `Incorrect verification code. ${Math.max(0, MAX_OTP_ATTEMPTS - principal.otpAttempts)} attempts remaining.`,
+      });
+    }
+
+    // Consume single-use OTP immediately and bind a single-use reset session ID
+    const resetJti = crypto.randomUUID();
+    principal.otpCodeHash = hashOtp(normalizedEmail, 'reset-session', resetJti);
+    principal.otpExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+    if ('otpPurpose' in principal) principal.otpPurpose = 'reset';
+    principal.otpAttempts = 0;
+    principal.otpLastSentAt = null;
+    await principal.save();
+
+    const resetToken = jwt.sign(
+      { id: principal._id, email: principal.email, principalType, purpose: 'password-reset', jti: resetJti },
+      process.env.JWT_SECRET,
+      { expiresIn: '5m' }
+    );
+
+    return res.json({
+      success: true,
+      resetToken,
+      message: 'OTP verified. Please enter your new password.',
+    });
+  } catch (error) {
+    console.error('Verify reset OTP error:', error.message);
+    return res.status(500).json({ success: false, message: 'OTP verification failed.' });
+  }
+};
+
+// 10. FORGOT PASSWORD STEP 3: Update Password using resetToken (or direct OTP fallback)
+export const resetPassword = async (req, res) => {
+  try {
+    const { resetToken, newPassword, confirmPassword } = req.body;
+    if (!resetToken || !newPassword) {
+      return res.status(400).json({ success: false, message: 'Reset session and new password are required.' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 6 characters.' });
+    }
+    if (confirmPassword !== undefined && newPassword !== confirmPassword) {
+      return res.status(400).json({ success: false, message: 'Passwords do not match.' });
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(resetToken, process.env.JWT_SECRET);
+      if (decoded.purpose !== 'password-reset') throw new Error('Invalid reset token');
+    } catch {
+      return res.status(401).json({ success: false, message: 'Reset session expired. Please request a new OTP.' });
+    }
+
+    const Model = decoded.principalType === 'admin' ? Admin : User;
+    const principal = await Model.findById(decoded.id).select('+passwordHash +password +otpCodeHash +otpExpiresAt');
+    if (!principal) {
+      return res.status(404).json({ success: false, message: 'Account not found.' });
+    }
+
+    const expectedSessionHash = decoded.jti ? hashOtp(principal.email, 'reset-session', decoded.jti) : null;
+    if (!expectedSessionHash || !timingSafeHexEqual(expectedSessionHash, principal.otpCodeHash)) {
+      return res.status(401).json({ success: false, message: 'Reset session has already been used or superseded. Please request a new OTP.' });
+    }
+
+    principal.passwordHash = newPassword;
+    if ('password' in principal) principal.password = undefined;
+    if ('isVerified' in principal) principal.isVerified = true;
+    principal.otpCodeHash = null;
+    principal.otpExpiresAt = null;
+    if ('otpPurpose' in principal) principal.otpPurpose = null;
+    principal.otpAttempts = 0;
+    await principal.save();
+
+    await logActivity({
+      actor: principal,
+      action: 'Password reset via Gmail OTP',
+      entityType: 'Auth',
+      entityId: principal._id,
+      details: `Email: ${principal.email}`,
+    });
+
+    return res.json({ success: true, message: 'Password updated successfully. You can now sign in.' });
+  } catch (error) {
+    console.error('Reset password error:', error.message);
+    return res.status(500).json({ success: false, message: 'Failed to reset password.' });
+  }
+};
+
+export const getMe = async (req, res) => {
+  return res.json({ success: true, user: req.user.toSafeObject() });
+};
+
+export const updateProfile = async (req, res) => {
+  try {
+    const { name, phone, mobileNumber, address, ward, settings } = req.body;
+    const isAdminPrincipal = ['admin', 'superadmin'].includes(req.user.role);
+    const Model = isAdminPrincipal ? Admin : User;
+    const account = await Model.findById(req.user._id);
+
+    if (!account) {
+      return res.status(404).json({ success: false, message: 'Account not found.' });
+    }
+
+    if (name) account.name = name.trim();
+    const rawMobile = mobileNumber ?? phone;
+    if (rawMobile) {
+      const normalized = normalizeIndianMobile(rawMobile);
+      if (!normalized) {
+        return res.status(400).json({ success: false, message: 'Invalid Indian mobile number (+91).' });
+      }
+      account.mobileNumber = normalized;
+      if (!isAdminPrincipal) account.phone = normalized;
+    }
+    if (!isAdminPrincipal && address !== undefined) account.address = address.trim();
+    if (ward !== undefined) account.ward = ward || null;
+    if (!isAdminPrincipal && req.file) {
+      account.avatar = `/uploads/avatars/${req.file.filename}`;
+    }
+    if (!isAdminPrincipal && settings) {
+      const parsedSettings = typeof settings === 'string' ? JSON.parse(settings) : settings;
+      account.settings = {
+        ...account.settings?.toObject?.(),
+        ...account.settings,
+        ...parsedSettings,
+      };
+    }
+
+    await account.save();
+    await account.populate('ward', 'name code');
+    await account.populate('department', 'name code');
+
+    return res.json({
+      success: true,
+      message: 'Profile updated successfully.',
+      user: account.toSafeObject(),
+    });
+  } catch (error) {
+    console.error('Update profile error:', error.message);
+    return res.status(500).json({ success: false, message: 'Failed to update profile.' });
+  }
+};
+
+export const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ success: false, message: 'Current and new passwords are required.' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 6 characters.' });
+    }
+
+    const isAdminPrincipal = ['admin', 'superadmin'].includes(req.user.role);
+    const Model = isAdminPrincipal ? Admin : User;
+    const account = await Model.findById(req.user._id).select('+passwordHash +password');
+    const isMatch = await account.comparePassword(currentPassword);
+    if (!isMatch) {
+      return res.status(400).json({ success: false, message: 'Current password is incorrect.' });
+    }
+
+    account.passwordHash = newPassword;
+    if ('password' in account) account.password = undefined;
+    await account.save();
+
+    await logActivity({
+      actor: account,
+      action: 'Password changed',
+      entityType: 'Auth',
+      entityId: account._id,
+      details: 'Account security updated',
+    });
+
+    return res.json({ success: true, message: 'Password changed successfully.' });
+  } catch (error) {
+    console.error('Change password error:', error.message);
+    return res.status(500).json({ success: false, message: 'Failed to change password.' });
+  }
+};
+
+
+======================================================================
+FILE: server/src/utils/emailService.js
+======================================================================
+import nodemailer from 'nodemailer';
+
+function withTimeout(promise, ms = 12000) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Gmail SMTP connection timed out.')), ms)),
+  ]);
+}
+
+export function isGmailSmtpConfigured() {
+  return Boolean(
+    process.env.SMTP_HOST?.trim() &&
+      process.env.SMTP_USER?.trim() &&
+      process.env.SMTP_PASS?.trim()
+  );
+}
+
+export async function sendOtpEmail({ to, name, otp, purpose = 'login' }) {
+  if (!isGmailSmtpConfigured()) {
+    const err = new Error(
+      'Gmail SMTP is not configured. Please set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, and SMTP_FROM in server/.env.'
+    );
+    err.status = 503;
+    throw err;
+  }
+
+  const host = process.env.SMTP_HOST.trim();
+  const port = Number(process.env.SMTP_PORT || 587);
+  const secure = process.env.SMTP_SECURE === 'true';
+  const user = process.env.SMTP_USER.trim();
+  const pass = process.env.SMTP_PASS.trim();
+  const from = process.env.SMTP_FROM?.trim() || process.env.EMAIL_FROM?.trim() || user;
+
+  const subject =
+    purpose === 'reset'
+      ? 'SamasyaSetu - Password Reset Verification Code'
+      : purpose === 'register'
+      ? 'SamasyaSetu - Account Registration Verification Code'
+      : 'SamasyaSetu - Login Verification Code';
+
+  const title =
+    purpose === 'reset'
+      ? 'Password Reset Verification'
+      : purpose === 'register'
+      ? 'Verify Your Registration'
+      : 'Login Verification';
+
+  const html = `
+    <div style="font-family: Inter, Arial, sans-serif; max-width: 560px; margin: 0 auto; background: #071426; color: #f8fafc; border-radius: 16px; overflow: hidden; border: 1px solid #164e63;">
+      <div style="background: linear-gradient(135deg, #1d4ed8, #7c3aed, #0891b2); padding: 28px 32px; text-align: center;">
+        <h1 style="margin: 0; font-size: 24px; letter-spacing: 2px; color: #ffffff;">SAMASYA SETU</h1>
+        <p style="margin: 6px 0 0; font-size: 13px; color: #cffafe;">Smart Community Issue Resolution Platform</p>
+      </div>
+      <div style="padding: 32px;">
+        <h2 style="margin-top: 0; color: #22d3ee; font-size: 20px;">${title}</h2>
+        <p style="color: #cbd5e1; line-height: 1.6;">Hello ${name || 'Citizen'},</p>
+        <p style="color: #cbd5e1; line-height: 1.6;">
+          Your 6-digit verification code is below. It is valid for <strong>5 minutes</strong> and can only be used once.
+        </p>
+        <div style="margin: 28px 0; text-align: center;">
+          <span style="display: inline-block; padding: 16px 32px; font-size: 32px; font-weight: 700; letter-spacing: 10px; background: rgba(34, 211, 238, 0.12); border: 1px solid #22d3ee; border-radius: 12px; color: #67e8f9;">
+            ${otp}
+          </span>
+        </div>
+        <p style="color: #94a3b8; font-size: 13px; line-height: 1.5;">
+          If you did not request this code, please ignore this email.
+        </p>
+      </div>
+      <div style="background: #040d1a; padding: 16px 32px; text-align: center; font-size: 12px; color: #64748b;">
+        SamasyaSetu Smart City Platform â€¢ Automated Security Mailer
+      </div>
+    </div>
+  `;
+
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 12000,
+    auth: { user, pass },
+  });
+
+  try {
+    const info = await withTimeout(
+      transporter.sendMail({
+        from,
+        to,
+        subject,
+        text: `Hello ${name || 'Citizen'}, your SamasyaSetu verification code is ${otp}. Valid for 5 minutes.`,
+        html,
+      }),
+      12000
+    );
+    return { messageId: info.messageId };
+  } catch (err) {
+    const rawMsg = err?.message || '';
+    let friendly = 'Failed to send verification email via Gmail SMTP.';
+    if (err?.code === 'EAUTH' || rawMsg.includes('535') || rawMsg.includes('BadCredentials')) {
+      friendly =
+        'Gmail SMTP rejected the credentials. Use your Gmail address as SMTP_USER and a 16-character Google App Password as SMTP_PASS.';
+    } else if (err?.code === 'ETIMEDOUT' || err?.code === 'ESOCKET' || rawMsg.includes('timed out')) {
+      friendly = 'Unable to reach smtp.gmail.com. Check your internet connection and firewall settings.';
+    }
+    const mailErr = new Error(friendly);
+    mailErr.status = 502;
+    throw mailErr;
+  }
+}
+
+
+======================================================================
+FILE: server/src/models/User.js
+======================================================================
+import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
+
+const userSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, 'Full name is required'],
+      trim: true,
+      minlength: 2,
+      maxlength: 100,
+    },
+    email: {
+      type: String,
+      required: [true, 'Email address is required'],
+      unique: true,
+      lowercase: true,
+      trim: true,
+      match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
+    },
+    mobileNumber: {
+      type: String,
+      unique: true,
+      sparse: true,
+      trim: true,
+    },
+    phone: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    passwordHash: {
+      type: String,
+      select: false,
+    },
+    // Legacy field kept for seamless compatibility with existing MongoDB documents
+    password: {
+      type: String,
+      select: false,
+    },
+    role: {
+      type: String,
+      enum: ['citizen', 'admin', 'superadmin'],
+      default: 'citizen',
+    },
+    avatar: {
+      type: String,
+      default: '',
+    },
+    address: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    ward: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Ward',
+      default: null,
+    },
+    department: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Department',
+      default: null,
+    },
+    designation: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    isVerified: {
+      type: Boolean,
+      default: true,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    otpCodeHash: {
+      type: String,
+      select: false,
+      default: null,
+    },
+    otpExpiresAt: {
+      type: Date,
+      select: false,
+      default: null,
+    },
+    otpPurpose: {
+      type: String,
+      enum: ['register', 'login', 'reset', null],
+      select: false,
+      default: null,
+    },
+    otpAttempts: {
+      type: Number,
+      select: false,
+      default: 0,
+    },
+    otpLastSentAt: {
+      type: Date,
+      select: false,
+      default: null,
+    },
+    settings: {
+      theme: { type: String, enum: ['light', 'dark', 'system'], default: 'dark' },
+      emailNotifications: { type: Boolean, default: true },
+      statusAlerts: { type: Boolean, default: true },
+    },
+    lastLoginAt: {
+      type: Date,
+      default: null,
+    },
+  },
+  { timestamps: true }
+);
+
+userSchema.pre('save', async function (next) {
+  if (this.isModified('passwordHash') && this.passwordHash && !this.passwordHash.startsWith('$2')) {
+    const salt = await bcrypt.genSalt(10);
+    this.passwordHash = await bcrypt.hash(this.passwordHash, salt);
+  } else if (this.isModified('password') && this.password && !this.password.startsWith('$2')) {
+    const salt = await bcrypt.genSalt(10);
+    const hashed = await bcrypt.hash(this.password, salt);
+    this.passwordHash = hashed;
+    this.password = hashed;
+  }
+  next();
+});
+
+userSchema.methods.comparePassword = async function (candidatePassword) {
+  if (!candidatePassword) return false;
+  if (this.passwordHash && (await bcrypt.compare(candidatePassword, this.passwordHash))) {
+    return true;
+  }
+  if (this.password && this.password !== this.passwordHash && (await bcrypt.compare(candidatePassword, this.password))) {
+    return true;
+  }
+  return false;
+};
+
+userSchema.methods.toSafeObject = function () {
+  return {
+    _id: this._id,
+    name: this.name,
+    email: this.email,
+    mobileNumber: this.mobileNumber || this.phone || '',
+    phone: this.mobileNumber || this.phone || '',
+    role: this.role,
+    avatar: this.avatar,
+    address: this.address,
+    ward: this.ward,
+    department: this.department,
+    designation: this.designation,
+    isVerified: this.isVerified,
+    isActive: this.isActive,
+    settings: this.settings,
+    lastLoginAt: this.lastLoginAt,
+    createdAt: this.createdAt,
+  };
+};
+
+export default mongoose.model('User', userSchema);
+
+
+======================================================================
+FILE: server/.env.example
+======================================================================
+PORT=5000
+NODE_ENV=development
+MONGODB_URI=[REDACTED]
+JWT_SECRET=[REDACTED]
+OTP_SECRET=[REDACTED]
+JWT_EXPIRES_IN=7d
+CLIENT_URL=http://localhost:3000
+
+# Gmail SMTP Configuration (Use a 16-character Google App Password)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=[REDACTED]
+SMTP_PASS=[REDACTED]
+SMTP_FROM=[REDACTED]
+
+NOMINATIM_USER_AGENT=SamasyaSetuSmartCity/1.0
+GEOCODING_API_KEY=
+
+
+======================================================================
+FILE: client/package.json
+======================================================================
+{
+  "name": "samasya-setu-client",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "firebase": "^13.4.0",
+    "framer-motion": "^11.15.0",
+    "gsap": "^3.12.5",
+    "leaflet": "^1.9.4",
+    "leaflet.heat": "^0.2.0",
+    "leaflet.markercluster": "^1.5.3",
+    "lucide-react": "^0.469.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-leaflet": "^4.2.1",
+    "react-router-dom": "^7.1.1",
+    "recharts": "^2.15.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17"
+  }
+}
+
+
+======================================================================
+FILE: server/package.json
+======================================================================
+{
+  "name": "samasya-setu-server",
+  "version": "1.0.0",
+  "description": "Backend API for Samasya Setu Smart Community Issue Resolution Platform",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "seed": "node src/utils/seed.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "firebase-admin": "^14.5.1",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.9.5",
+    "morgan": "^1.10.0",
+    "multer": "^1.4.5-lts.1",
+    "nodemailer": "^6.10.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}
+
+
+======================================================================
+FILE: package.json
+======================================================================
+{
+  "name": "samasya-setu-platform",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev.js",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build:client": "npm --prefix client run build",
+    "seed": "npm --prefix server run seed"
+  }
+}
+
+
+======================================================================
+SUMMARY
+Files found: 15
+Files missing: 6
+NOT FOUND: src/server.js
+NOT FOUND: src/routes/authRoutes.js
+NOT FOUND: src/controllers/authController.js
+NOT FOUND: src/utils/emailService.js
+NOT FOUND: src/models/User.js
+NOT FOUND: .env.example
+
