@@ -171,7 +171,8 @@ export default function CitizenMapPage() {
   const mapContent = (
     <div className="relative h-[calc(100vh-4.5rem)] w-full overflow-hidden rounded-2xl border border-slate-200 dark:border-[#287C78]/25">
       {/* Top Floating Filter & Search Bar */}
-      <div className="absolute top-3 left-3 right-3 z-[400] flex flex-wrap items-center gap-2 pointer-events-none">
+      <div className="absolute top-3 left-3 right-3 z-[400] flex flex-col gap-2 pointer-events-none">
+        <div className="flex flex-wrap items-center gap-2">
         <div className="pointer-events-auto glass-panel rounded-2xl p-2 flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
           <div className="relative flex-1 min-w-[180px]">
             <Search className="w-4 h-4 text-[#287C78] absolute left-3 top-2.5" />
@@ -265,33 +266,38 @@ export default function CitizenMapPage() {
             Issues ({complaints.length})
           </button>
         </div>
+        </div>
+
+        {(locationNotice || mapError) && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Location Notice Banner */}
+            {locationNotice ? (
+              <div className="pointer-events-auto glass-panel rounded-xl px-3 py-1.5 text-xs text-[#287C78] flex items-center gap-2 shadow-sm">
+                <span>{locationNotice}</span>
+                <button onClick={() => setLocationNotice('')} className="text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : <div />}
+
+            {/* Map Error Banner */}
+            {mapError && (
+              <div
+                className={`pointer-events-auto bg-rose-600/95 text-white rounded-xl px-4 py-2 text-xs font-medium shadow-lg max-w-sm ${
+                  drawerOpen ? 'md:mr-[21rem]' : ''
+                }`}
+              >
+                {mapError}
+              </div>
+            )}
+          </div>
+        )}
       </div>
-
-      {/* Location Notice Banner */}
-      {locationNotice && (
-        <div className="absolute top-20 left-3 z-[400] glass-panel rounded-xl px-3 py-1.5 text-xs text-[#287C78] flex items-center gap-2">
-          <span>{locationNotice}</span>
-          <button onClick={() => setLocationNotice('')} className="text-slate-400 hover:text-white">
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
-
-      {/* Map Error Banner */}
-      {mapError && (
-        <div
-          className={`absolute top-20 z-[450] bg-rose-600/95 text-white rounded-xl px-4 py-2 text-xs font-medium shadow-lg max-w-sm ${
-            drawerOpen ? 'left-3 md:right-[21.5rem] md:left-auto' : 'right-3'
-          }`}
-        >
-          {mapError}
-        </div>
-      )}
 
       {/* Leaflet Map */}
       <MapContainer center={DEFAULT_CENTER} zoom={12} zoomControl={false} className="h-full w-full" scrollWheelZoom>
         <ZoomControl position="bottomleft" />
-        <TileLayer url={tile.url} attribution={tile.attribution} />
+        <TileLayer key={tileMode} url={tile.url} attribution={tile.attribution} className={tile.className} />
         <FlyToLocation coords={flyTarget} />
         <MapPinPlacer enabled={pinMode} onPick={handlePinSelect} />
 

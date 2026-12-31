@@ -244,7 +244,7 @@ export default function AdminMapPage({ wardViewDefault = false }) {
             )}
 
             <MapContainer center={DEFAULT_CENTER} zoom={12} className="h-full w-full" scrollWheelZoom>
-              <TileLayer url={tile.url} attribution={tile.attribution} />
+              <TileLayer key={tileMode} url={tile.url} attribution={tile.attribution} className={tile.className} />
               <ClusterLayer complaints={complaints} enabled={showClusters} />
               <HeatmapLayer complaints={complaints} enabled={showHeatmap} />
 

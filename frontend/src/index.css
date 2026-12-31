@@ -92,6 +92,10 @@
   z-index: 1;
 }
 
+.dark-map-tiles {
+  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}
+
 .leaflet-popup-content-wrapper {
   border-radius: 14px !important;
   padding: 0 !important;

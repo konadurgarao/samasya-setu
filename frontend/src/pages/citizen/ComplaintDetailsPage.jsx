@@ -200,7 +200,7 @@ export default function ComplaintDetailsPage() {
               {mapCenter && (
                 <div className="h-64 rounded-2xl overflow-hidden border border-[#287C78]/25">
                   <MapContainer center={mapCenter} zoom={15} className="h-full w-full" scrollWheelZoom={false}>
-                    <TileLayer url={tile.url} attribution={tile.attribution} />
+                    <TileLayer key={isDark ? 'dark' : 'osm'} url={tile.url} attribution={tile.attribution} className={tile.className} />
                     <Marker position={mapCenter} icon={createStatusMarkerIcon(complaint.status)} />
                   </MapContainer>
                 </div>

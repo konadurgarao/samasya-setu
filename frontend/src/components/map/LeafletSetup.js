@@ -73,12 +73,14 @@ export function createPinSelectorIcon() {
 export function getTileConfig(style = 'osm') {
   if (style === 'dark') {
     return {
-      url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+      url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      attribution: '&copy; OpenStreetMap contributors',
+      className: 'dark-map-tiles',
     };
   }
   return {
     url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; OpenStreetMap contributors',
+    className: '',
   };
 }

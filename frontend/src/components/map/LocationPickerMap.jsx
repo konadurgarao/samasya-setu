@@ -124,7 +124,7 @@ export default function LocationPickerMap({ lat, lng, onLocationSelect }) {
           className="h-full w-full"
           scrollWheelZoom
         >
-          <TileLayer url={tile.url} attribution={tile.attribution} />
+          <TileLayer key={tileMode} url={tile.url} attribution={tile.attribution} className={tile.className} />
           <MapClickHandler onSelect={lookupAddress} />
           {selectedPos && (
             <>
